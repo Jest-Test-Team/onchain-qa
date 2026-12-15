@@ -1,6 +1,6 @@
 {
   "name": "onchain-qa",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "QA toolkit for blockchain tracing and KYT tools: address validation and chain detection for TRON, EVM, Bitcoin and Solana, TRON edge cases, ledger balance checks, a KYT test oracle. Rust core in WebAssembly, no dependencies.",
   "keywords": [
     "blockchain",
