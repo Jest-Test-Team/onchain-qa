@@ -103,13 +103,13 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - name: Publish
+      - name: Publish to npm's staging area
         working-directory: npm
-        env:
-          # First release: an npm token. After trusted publishing is configured on npmjs.com,
-          # delete the NPM_TOKEN secret and npm authenticates with this job's OIDC token.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public
+        # Trusted publishing (OIDC) with the *stage publish* permission only: a plain `npm publish`
+        # is refused with 403. The staged version goes live once approved on npmjs.com with 2FA.
+        run: |
+          npm install -g npm@11.19.0 # pin an npm that has `npm stage`
+          npm stage publish --provenance --access public
 
   rust:
     needs: preflight
