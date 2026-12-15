@@ -1,0 +1,7 @@
+/target
+node_modules/
+*.tgz
+.DS_Store
+# never commit vendor exports or real case data
+*.xlsx
+*.pdf

@@ -1,0 +1,6 @@
+tx_hash,time_utc,direction,amount,balance_after,note
+tx-e,2026-01-01 10:20:00,in,20,78.5,
+tx-d,2026-01-01 10:10:00,out,1.5,58.5,
+tx-d,2026-01-01 10:10:00,out,120,58.5,
+tx-c,2026-01-01 10:05:00,in,30,180,
+tx-a,2026-01-01 10:00:00,in,100,100,tx-b (in 50) is missing from this export

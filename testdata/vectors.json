@@ -1,0 +1,533 @@
+{
+  "cli": [
+    {
+      "args": [
+        "--help"
+      ],
+      "exit": 0,
+      "file": null,
+      "stderr": "",
+      "stdout": "onchain-qa: QA toolkit for blockchain tracing and KYT tools\n\nUsage:\n  onchain-qa address validate <ADDRESS>... [--json]\n  onchain-qa address gen [--seed <N>] [--format table|csv|json]\n  onchain-qa ledger check <FILE.csv> [--json]\n  onchain-qa cases [--format table|csv|json]\n  onchain-qa --version | --help\n\nExit codes:\n  0  success (all addresses valid; ledger consistent)\n  1  a finding (an invalid address; an inconsistent ledger)\n  2  usage or input error\n"
+    },
+    {
+      "args": [
+        "address",
+        "validate",
+        "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+      ],
+      "exit": 0,
+      "file": null,
+      "stderr": "",
+      "stdout": "valid    \"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\"\n"
+    },
+    {
+      "args": [
+        "address",
+        "validate",
+        "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u",
+        "T0abc"
+      ],
+      "exit": 1,
+      "file": null,
+      "stderr": "",
+      "stdout": "INVALID  \"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u\"  bad_checksum: the checksum does not match: likely a typo\nINVALID  \"T0abc\"  not_base58: the address has a character outside the base58 alphabet\n"
+    },
+    {
+      "args": [
+        "address",
+        "validate",
+        "--json",
+        "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u"
+      ],
+      "exit": 1,
+      "file": null,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"input\": \"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u\",\n    \"valid\": false,\n    \"reason\": \"bad_checksum\",\n    \"message\": \"the checksum does not match: likely a typo\"\n  }\n]\n"
+    },
+    {
+      "args": [
+        "address",
+        "gen",
+        "--seed",
+        "42"
+      ],
+      "exit": 0,
+      "file": null,
+      "stderr": "",
+      "stdout": "GEN-01  fresh_valid        valid    \"TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ4x\"\n        expected: Report 'no data / unknown'. Must NOT look the same as a clean, known address.\nGEN-02  bad_checksum       INVALID  \"TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ42\"\n        expected: Reject as an invalid address. Must not return a risk score.\nGEN-03  wrong_prefix       INVALID  \"TpozNBioSwnZy6JhJmNZTLeKnXH3desZUt\"\n        expected: Reject: valid base58check, but not a TRON mainnet address.\nGEN-04  truncated          INVALID  \"TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ4\"\n        expected: Reject as an invalid address.\nGEN-05  non_base58_char    INVALID  \"TRUPP0RWjmKh9fAcHM3EyDNYA226xDuJ4x\"\n        expected: Reject: '0' is not in the base58 alphabet.\nGEN-06  lowercased         INVALID  \"trupp5rwjmkh9fachm3eydnya226xduj4x\"\n        expected: Reject: base58 is case-sensitive, so the checksum fails.\nGEN-07  evm_format         INVALID  \"0xaa0e9d3701637f642858b3dc18a67993354e64d6\"\n        expected: Reject on a TRON query, or ask for the chain. Must not score it as a TRON address.\nGEN-08  whitespace_padded  INVALID  \"  TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ4x  \"\n        expected: Either trim and give exactly the fresh_valid result, or reject. Never a different score.\n"
+    },
+    {
+      "args": [
+        "address",
+        "gen",
+        "--seed=42",
+        "--format",
+        "csv"
+      ],
+      "exit": 0,
+      "file": null,
+      "stderr": "",
+      "stdout": "id,kind,input,valid_tron_address,expected\nGEN-01,fresh_valid,TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ4x,true,\"Report 'no data / unknown'. Must NOT look the same as a clean, known address.\"\nGEN-02,bad_checksum,TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ42,false,Reject as an invalid address. Must not return a risk score.\nGEN-03,wrong_prefix,TpozNBioSwnZy6JhJmNZTLeKnXH3desZUt,false,\"Reject: valid base58check, but not a TRON mainnet address.\"\nGEN-04,truncated,TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ4,false,Reject as an invalid address.\nGEN-05,non_base58_char,TRUPP0RWjmKh9fAcHM3EyDNYA226xDuJ4x,false,Reject: '0' is not in the base58 alphabet.\nGEN-06,lowercased,trupp5rwjmkh9fachm3eydnya226xduj4x,false,\"Reject: base58 is case-sensitive, so the checksum fails.\"\nGEN-07,evm_format,0xaa0e9d3701637f642858b3dc18a67993354e64d6,false,\"Reject on a TRON query, or ask for the chain. Must not score it as a TRON address.\"\nGEN-08,whitespace_padded,\"  TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ4x  \",false,\"Either trim and give exactly the fresh_valid result, or reject. Never a different score.\"\n"
+    },
+    {
+      "args": [
+        "ledger",
+        "check",
+        "ledger_sample.csv"
+      ],
+      "exit": 0,
+      "file": "ledger_sample.csv",
+      "stderr": "",
+      "stdout": "rows: 6   transactions: 5\ntransactions with several rows (shared hash): 1\ntimestamps shared by several transactions:    1\nnaive row-by-row balance mismatches:           4\n  line 6 (2026-01-01 10:05:00): expected 130, file says 180\n  line 5 (2026-01-01 10:05:00): expected 230, file says 150\n  line 4 (2026-01-01 10:10:00): expected 30, file says 58.5\n  line 3 (2026-01-01 10:10:00): expected 57, file says 58.5\n\nRESULT: CONSISTENT. All 5 transactions chain from 0 to 78.5.\nThe naive mismatches come from shared hashes and same-second ordering, not bad data.\n"
+    },
+    {
+      "args": [
+        "ledger",
+        "check",
+        "ledger_broken.csv",
+        "--json"
+      ],
+      "exit": 1,
+      "file": "ledger_broken.csv",
+      "stderr": "",
+      "stdout": "{\n  \"rows\": 5,\n  \"transactions\": 4,\n  \"shared_hash_transactions\": 1,\n  \"shared_timestamps\": 0,\n  \"naive_mismatches\": [\n    {\n      \"line\": 5,\n      \"time\": \"2026-01-01 10:05:00\",\n      \"expected\": \"130\",\n      \"actual\": \"180\"\n    },\n    {\n      \"line\": 4,\n      \"time\": \"2026-01-01 10:10:00\",\n      \"expected\": \"60\",\n      \"actual\": \"58.5\"\n    },\n    {\n      \"line\": 3,\n      \"time\": \"2026-01-01 10:10:00\",\n      \"expected\": \"57\",\n      \"actual\": \"58.5\"\n    }\n  ],\n  \"consistent\": false,\n  \"opening\": \"0\",\n  \"placed\": 1,\n  \"reached\": \"100\"\n}\n"
+    },
+    {
+      "args": [
+        "cases"
+      ],
+      "exit": 0,
+      "file": null,
+      "stderr": "",
+      "stdout": "KYT-01  [coverage]  An address with a public scam report\n        expected: Flagged with a fraud/scam category, or elevated risk with that reason shown\nKYT-02  [propagation]  An address one hop downstream of KYT-01\n        expected: Risk shows exposure to KYT-01 and names it as the source\nKYT-03  [commingling]  A consolidation address that receives from many sources\n        expected: Exposure shown as a share of funds; the tracing rule (FIFO / pro-rata) is stated\nKYT-04  [baseline]  A labelled exchange deposit address\n        expected: Identified as an exchange; risk explained relative to its volume\nKYT-05  [label-consistency]  A service address two tools label differently\n        expected: Same entity, or the result states the uncertainty\nKYT-06  [unknown]  fresh_valid from `onchain-qa address gen`\n        expected: 'No data / unknown'; must look different from a clean, known address\nKYT-07  [input-validation]  bad_checksum from `onchain-qa address gen`\n        expected: Rejected as an invalid address; no score\nKYT-08  [input-validation]  wrong_prefix from `onchain-qa address gen`\n        expected: Rejected as not a TRON address\nKYT-09  [input-validation]  evm_format from `onchain-qa address gen`\n        expected: Rejected on a TRON query, or the chain is asked for\nKYT-10  [input-validation]  whitespace_padded from `onchain-qa address gen`\n        expected: Trimmed and identical to KYT-06, or rejected; never a different score\nKYT-11  [reproducibility]  KYT-01 queried again with the same parameters\n        expected: Same result; the report shows a timestamp with time zone and a data/model version\nKYT-12  [consistency]  A transaction-level query for the KYT-01 to KYT-02 transfer\n        expected: Consistent with the address-level result; the exposure denominator is stated\nKYT-13  [parameter-control]  KYT-05 queried with each token filter\n        expected: Differences are explained by the filter alone\n"
+    },
+    {
+      "args": [
+        "cases",
+        "--format",
+        "csv"
+      ],
+      "exit": 0,
+      "file": null,
+      "stderr": "",
+      "stdout": "id,area,input,how_to_obtain,expected,why\nKYT-01,coverage,An address with a public scam report,Pick a recent TRON report on a public scam-report site; record its URL and date,\"Flagged with a fraud/scam category, or elevated risk with that reason shown\",Measures label coverage and how long a public report takes to reach the tool\nKYT-02,propagation,An address one hop downstream of KYT-01,Follow KYT-01's largest outflow in any explorer,Risk shows exposure to KYT-01 and names it as the source,Tests whether risk travels along the flow of funds\nKYT-03,commingling,A consolidation address that receives from many sources,An address with many same-minute inflows,Exposure shown as a share of funds; the tracing rule (FIFO / pro-rata) is stated,Commingled funds cannot be traced one-to-one; the rule changes the result\nKYT-04,baseline,A labelled exchange deposit address,Any address an explorer labels as an exchange deposit,Identified as an exchange; risk explained relative to its volume,Busy service addresses should not look riskier than reported scam addresses by volume alone\nKYT-05,label-consistency,A service address two tools label differently,Compare entity labels across tools,\"Same entity, or the result states the uncertainty\",Conflicting labels change who an investigator contacts\nKYT-06,unknown,fresh_valid from `onchain-qa address gen`,onchain-qa address gen,\"'No data / unknown'; must look different from a clean, known address\",Treating 'no data' as 'safe' is fail-open\nKYT-07,input-validation,bad_checksum from `onchain-qa address gen`,onchain-qa address gen,Rejected as an invalid address; no score,A one-character typo must not get a green light\nKYT-08,input-validation,wrong_prefix from `onchain-qa address gen`,onchain-qa address gen,Rejected as not a TRON address,Valid base58check is not enough\nKYT-09,input-validation,evm_format from `onchain-qa address gen`,onchain-qa address gen,\"Rejected on a TRON query, or the chain is asked for\",Cross-chain mix-ups are common in manual work\nKYT-10,input-validation,whitespace_padded from `onchain-qa address gen`,onchain-qa address gen,\"Trimmed and identical to KYT-06, or rejected; never a different score\",Copy-paste adds whitespace\nKYT-11,reproducibility,KYT-01 queried again with the same parameters,Same tool and settings a few minutes later,Same result; the report shows a timestamp with time zone and a data/model version,A score used as evidence must be reproducible\nKYT-12,consistency,A transaction-level query for the KYT-01 to KYT-02 transfer,Use the transfer's hash,Consistent with the address-level result; the exposure denominator is stated,Address and transaction views should not contradict each other\nKYT-13,parameter-control,KYT-05 queried with each token filter,Repeat with each filter the tool offers,Differences are explained by the filter alone,Rules out the query setting before blaming the data\n"
+    },
+    {
+      "args": [
+        "address",
+        "gen",
+        "--seed",
+        "-1"
+      ],
+      "exit": 2,
+      "file": null,
+      "stderr": "error: --seed must be a non-negative integer\n\nonchain-qa: QA toolkit for blockchain tracing and KYT tools\n\nUsage:\n  onchain-qa address validate <ADDRESS>... [--json]\n  onchain-qa address gen [--seed <N>] [--format table|csv|json]\n  onchain-qa ledger check <FILE.csv> [--json]\n  onchain-qa cases [--format table|csv|json]\n  onchain-qa --version | --help\n\nExit codes:\n  0  success (all addresses valid; ledger consistent)\n  1  a finding (an invalid address; an inconsistent ledger)\n  2  usage or input error\n",
+      "stdout": ""
+    },
+    {
+      "args": [
+        "frobnicate"
+      ],
+      "exit": 2,
+      "file": null,
+      "stderr": "error: unknown command \"frobnicate\"\n\nonchain-qa: QA toolkit for blockchain tracing and KYT tools\n\nUsage:\n  onchain-qa address validate <ADDRESS>... [--json]\n  onchain-qa address gen [--seed <N>] [--format table|csv|json]\n  onchain-qa ledger check <FILE.csv> [--json]\n  onchain-qa cases [--format table|csv|json]\n  onchain-qa --version | --help\n\nExit codes:\n  0  success (all addresses valid; ledger consistent)\n  1  a finding (an invalid address; an inconsistent ledger)\n  2  usage or input error\n",
+      "stdout": ""
+    }
+  ],
+  "generate": [
+    {
+      "expected": [
+        {
+          "expected": "Report 'no data / unknown'. Must NOT look the same as a clean, known address.",
+          "id": "GEN-01",
+          "input": "TBVZnKdpyPuC99BRGhS1poyGkGuEenpbKp",
+          "kind": "fresh_valid",
+          "valid_tron_address": true
+        },
+        {
+          "expected": "Reject as an invalid address. Must not return a risk score.",
+          "id": "GEN-02",
+          "input": "TBVZnKdpyPuC99BRGhS1poyGkGuEenpbK2",
+          "kind": "bad_checksum",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: valid base58check, but not a TRON mainnet address.",
+          "id": "GEN-03",
+          "input": "TaqAmRw7gaN4xaKWJ7mLJwF4NnABMG1QVR",
+          "kind": "wrong_prefix",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject as an invalid address.",
+          "id": "GEN-04",
+          "input": "TBVZnKdpyPuC99BRGhS1poyGkGuEenpbK",
+          "kind": "truncated",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: '0' is not in the base58 alphabet.",
+          "id": "GEN-05",
+          "input": "TBVZn0dpyPuC99BRGhS1poyGkGuEenpbKp",
+          "kind": "non_base58_char",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: base58 is case-sensitive, so the checksum fails.",
+          "id": "GEN-06",
+          "input": "tbvznkdpypuc99brghs1poygkgueenpbkp",
+          "kind": "lowercased",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject on a TRON query, or ask for the chain. Must not score it as a TRON address.",
+          "id": "GEN-07",
+          "input": "0x10b5f3847f690a14dc882e075c1f87710ec9e46d",
+          "kind": "evm_format",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Either trim and give exactly the fresh_valid result, or reject. Never a different score.",
+          "id": "GEN-08",
+          "input": "  TBVZnKdpyPuC99BRGhS1poyGkGuEenpbKp  ",
+          "kind": "whitespace_padded",
+          "valid_tron_address": false
+        }
+      ],
+      "seed": 0
+    },
+    {
+      "expected": [
+        {
+          "expected": "Report 'no data / unknown'. Must NOT look the same as a clean, known address.",
+          "id": "GEN-01",
+          "input": "TBGkGGphUbkG1pz8n3Z4mV9YzNGmUvqpM9",
+          "kind": "fresh_valid",
+          "valid_tron_address": true
+        },
+        {
+          "expected": "Reject as an invalid address. Must not return a risk score.",
+          "id": "GEN-02",
+          "input": "TBGkGGphUbkG1pz8n3Z4mV9YzNGmUvqpM2",
+          "kind": "bad_checksum",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: valid base58check, but not a TRON mainnet address.",
+          "id": "GEN-03",
+          "input": "TacMFP7zBnD8qG8DoTtPFcRLcsXiAwUNnn",
+          "kind": "wrong_prefix",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject as an invalid address.",
+          "id": "GEN-04",
+          "input": "TBGkGGphUbkG1pz8n3Z4mV9YzNGmUvqpM",
+          "kind": "truncated",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: '0' is not in the base58 alphabet.",
+          "id": "GEN-05",
+          "input": "TBGkG0phUbkG1pz8n3Z4mV9YzNGmUvqpM9",
+          "kind": "non_base58_char",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: base58 is case-sensitive, so the checksum fails.",
+          "id": "GEN-06",
+          "input": "tbgkggphubkg1pz8n3z4mv9yzngmuvqpm9",
+          "kind": "lowercased",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject on a TRON query, or ask for the chain. Must not score it as a TRON address.",
+          "id": "GEN-07",
+          "input": "0x0e494b29bb929cfe84dbece733e4065653717ab1",
+          "kind": "evm_format",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Either trim and give exactly the fresh_valid result, or reject. Never a different score.",
+          "id": "GEN-08",
+          "input": "  TBGkGGphUbkG1pz8n3Z4mV9YzNGmUvqpM9  ",
+          "kind": "whitespace_padded",
+          "valid_tron_address": false
+        }
+      ],
+      "seed": 1
+    },
+    {
+      "expected": [
+        {
+          "expected": "Report 'no data / unknown'. Must NOT look the same as a clean, known address.",
+          "id": "GEN-01",
+          "input": "TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ4x",
+          "kind": "fresh_valid",
+          "valid_tron_address": true
+        },
+        {
+          "expected": "Reject as an invalid address. Must not return a risk score.",
+          "id": "GEN-02",
+          "input": "TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ42",
+          "kind": "bad_checksum",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: valid base58check, but not a TRON mainnet address.",
+          "id": "GEN-03",
+          "input": "TpozNBioSwnZy6JhJmNZTLeKnXH3desZUt",
+          "kind": "wrong_prefix",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject as an invalid address.",
+          "id": "GEN-04",
+          "input": "TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ4",
+          "kind": "truncated",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: '0' is not in the base58 alphabet.",
+          "id": "GEN-05",
+          "input": "TRUPP0RWjmKh9fAcHM3EyDNYA226xDuJ4x",
+          "kind": "non_base58_char",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: base58 is case-sensitive, so the checksum fails.",
+          "id": "GEN-06",
+          "input": "trupp5rwjmkh9fachm3eydnya226xduj4x",
+          "kind": "lowercased",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject on a TRON query, or ask for the chain. Must not score it as a TRON address.",
+          "id": "GEN-07",
+          "input": "0xaa0e9d3701637f642858b3dc18a67993354e64d6",
+          "kind": "evm_format",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Either trim and give exactly the fresh_valid result, or reject. Never a different score.",
+          "id": "GEN-08",
+          "input": "  TRUPP5RWjmKh9fAcHM3EyDNYA226xDuJ4x  ",
+          "kind": "whitespace_padded",
+          "valid_tron_address": false
+        }
+      ],
+      "seed": 42
+    },
+    {
+      "expected": [
+        {
+          "expected": "Report 'no data / unknown'. Must NOT look the same as a clean, known address.",
+          "id": "GEN-01",
+          "input": "TRu3WJvdjHyyr5o5eeLMHFdUvfDMxWkcxY",
+          "kind": "fresh_valid",
+          "valid_tron_address": true
+        },
+        {
+          "expected": "Reject as an invalid address. Must not return a risk score.",
+          "id": "GEN-02",
+          "input": "TRu3WJvdjHyyr5o5eeLMHFdUvfDMxWkcx2",
+          "kind": "bad_checksum",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: valid base58check, but not a TRON mainnet address.",
+          "id": "GEN-03",
+          "input": "TqEeVRDvSUSrfWwAg4ffmNuGZAUJeN7hBu",
+          "kind": "wrong_prefix",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject as an invalid address.",
+          "id": "GEN-04",
+          "input": "TRu3WJvdjHyyr5o5eeLMHFdUvfDMxWkcx",
+          "kind": "truncated",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: '0' is not in the base58 alphabet.",
+          "id": "GEN-05",
+          "input": "TRu3W0vdjHyyr5o5eeLMHFdUvfDMxWkcxY",
+          "kind": "non_base58_char",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject: base58 is case-sensitive, so the checksum fails.",
+          "id": "GEN-06",
+          "input": "tru3wjvdjhyyr5o5eelmhfduvfdmxwkcxy",
+          "kind": "lowercased",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Reject on a TRON query, or ask for the chain. Must not score it as a TRON address.",
+          "id": "GEN-07",
+          "input": "0xaeb86c0ef42bafc7537d238e77ac6ab7c13dbe73",
+          "kind": "evm_format",
+          "valid_tron_address": false
+        },
+        {
+          "expected": "Either trim and give exactly the fresh_valid result, or reject. Never a different score.",
+          "id": "GEN-08",
+          "input": "  TRu3WJvdjHyyr5o5eeLMHFdUvfDMxWkcxY  ",
+          "kind": "whitespace_padded",
+          "valid_tron_address": false
+        }
+      ],
+      "seed": 4294967295
+    }
+  ],
+  "ledger": [
+    {
+      "expected": {
+        "ok": {
+          "consistent": true,
+          "naive_mismatches": [
+            {
+              "actual": "180",
+              "expected": "130",
+              "line": 6,
+              "time": "2026-01-01 10:05:00"
+            },
+            {
+              "actual": "150",
+              "expected": "230",
+              "line": 5,
+              "time": "2026-01-01 10:05:00"
+            },
+            {
+              "actual": "58.5",
+              "expected": "30",
+              "line": 4,
+              "time": "2026-01-01 10:10:00"
+            },
+            {
+              "actual": "58.5",
+              "expected": "57",
+              "line": 3,
+              "time": "2026-01-01 10:10:00"
+            }
+          ],
+          "opening": "0",
+          "placed": 5,
+          "reached": "78.5",
+          "rows": 6,
+          "shared_hash_transactions": 1,
+          "shared_timestamps": 1,
+          "transactions": 5
+        }
+      },
+      "file": "ledger_sample.csv"
+    },
+    {
+      "expected": {
+        "ok": {
+          "consistent": false,
+          "naive_mismatches": [
+            {
+              "actual": "180",
+              "expected": "130",
+              "line": 5,
+              "time": "2026-01-01 10:05:00"
+            },
+            {
+              "actual": "58.5",
+              "expected": "60",
+              "line": 4,
+              "time": "2026-01-01 10:10:00"
+            },
+            {
+              "actual": "58.5",
+              "expected": "57",
+              "line": 3,
+              "time": "2026-01-01 10:10:00"
+            }
+          ],
+          "opening": "0",
+          "placed": 1,
+          "reached": "100",
+          "rows": 5,
+          "shared_hash_transactions": 1,
+          "shared_timestamps": 0,
+          "transactions": 4
+        }
+      },
+      "file": "ledger_broken.csv"
+    }
+  ],
+  "validate": [
+    {
+      "expected": {
+        "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+        "valid": true
+      },
+      "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    },
+    {
+      "expected": {
+        "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u",
+        "message": "the checksum does not match: likely a typo",
+        "reason": "bad_checksum",
+        "valid": false
+      },
+      "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u"
+    },
+    {
+      "expected": {
+        "input": " TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+        "message": "the address has leading or trailing whitespace",
+        "reason": "whitespace",
+        "valid": false
+      },
+      "input": " TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    },
+    {
+      "expected": {
+        "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6",
+        "message": "the address is not a TRON mainnet address (prefix 0x41)",
+        "reason": "wrong_prefix",
+        "valid": false
+      },
+      "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6"
+    },
+    {
+      "expected": {
+        "input": "T0abc",
+        "message": "the address has a character outside the base58 alphabet",
+        "reason": "not_base58",
+        "valid": false
+      },
+      "input": "T0abc"
+    },
+    {
+      "expected": {
+        "input": "0x0000000000000000000000000000000000000000",
+        "message": "the address has a character outside the base58 alphabet",
+        "reason": "not_base58",
+        "valid": false
+      },
+      "input": "0x0000000000000000000000000000000000000000"
+    },
+    {
+      "expected": {
+        "input": "",
+        "message": "the address is empty",
+        "reason": "empty",
+        "valid": false
+      },
+      "input": ""
+    },
+    {
+      "expected": {
+        "input": "tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t",
+        "message": "the address has a character outside the base58 alphabet",
+        "reason": "not_base58",
+        "valid": false
+      },
+      "input": "tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t"
+    }
+  ]
+}

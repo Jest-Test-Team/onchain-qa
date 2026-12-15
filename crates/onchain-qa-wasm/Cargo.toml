@@ -1,0 +1,16 @@
+[package]
+name = "onchain-qa-wasm"
+description = "WebAssembly build of onchain-qa-core for the npm and Go packages."
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+onchain-qa-core.workspace = true

@@ -1,0 +1,51 @@
+{
+  "name": "onchain-qa",
+  "version": "0.1.0",
+  "description": "QA toolkit for blockchain tracing and KYT tools: TRON address edge cases, ledger balance checks, a KYT test oracle. Rust core in WebAssembly, no dependencies.",
+  "keywords": [
+    "blockchain",
+    "kyt",
+    "aml",
+    "tron",
+    "testing",
+    "qa",
+    "cli"
+  ],
+  "license": "Apache-2.0",
+  "author": "Angela Shih",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jest-Test-Team/onchain-qa.git",
+    "directory": "npm"
+  },
+  "homepage": "https://github.com/Jest-Test-Team/onchain-qa#readme",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "types": "./index.d.ts",
+  "bin": {
+    "onchain-qa": "bin/onchain-qa.js"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "bin/",
+    "onchain_qa.wasm",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

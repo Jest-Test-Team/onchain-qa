@@ -1,0 +1,159 @@
+name: release
+
+# Manual releases, one channel at a time. Every run does the preflight (version check, tests,
+# packaging dry run). Publishing happens only with publish=true, on main, after the `release`
+# environment is approved. See docs/RELEASING.md for the one-time account setup.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Package to release
+        type: choice
+        options: [npm, rust, go]
+        required: true
+      version:
+        description: Stable X.Y.Z version, without a v prefix. Must already be set with scripts/set-version.sh.
+        type: string
+        required: true
+      publish:
+        description: Publish (main only). Leave off for a dry run.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.channel }}
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    outputs:
+      exists: ${{ steps.exists.outputs.exists }}
+    steps:
+      - name: Check inputs
+        env:
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
+            || { echo "::error::version '$VERSION' is not X.Y.Z"; exit 1; }
+          if [[ "$PUBLISH" == true && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::publish=true must be dispatched on main, not $GITHUB_REF"; exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+      - name: Versions match and the committed WASM is current
+        run: |
+          scripts/check-version.sh "$VERSION"
+          scripts/build-wasm.sh
+          git diff --exit-code -- npm/onchain_qa.wasm go/onchain_qa.wasm
+      - name: Test and package (npm)
+        if: inputs.channel == 'npm'
+        working-directory: npm
+        run: npm test && npm pack --dry-run
+      - name: Test and package (rust)
+        if: inputs.channel == 'rust'
+        run: cargo test --workspace --locked && cargo publish --dry-run --workspace --locked
+      - name: Test (go)
+        if: inputs.channel == 'go'
+        working-directory: go
+        run: go vet ./... && go test -race ./... && go mod verify
+      - name: Already released?
+        id: exists
+        env:
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          case "$CHANNEL" in
+            npm)  code=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/onchain-qa/$VERSION") ;;
+            rust) code=$(curl -s -o /dev/null -w '%{http_code}' -A "onchain-qa-release" "https://crates.io/api/v1/crates/onchain-qa/$VERSION") ;;
+            go)   code=$(git ls-remote --exit-code --tags origin "refs/tags/go/v$VERSION" >/dev/null && echo 200 || echo 404) ;;
+          esac
+          if [[ "$code" == 200 ]]; then
+            echo "::notice::$CHANNEL $VERSION is already released; publishing will be skipped."
+            echo "exists=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >>"$GITHUB_OUTPUT"
+          fi
+
+  npm:
+    needs: preflight
+    if: inputs.channel == 'npm' && inputs.publish && needs.preflight.outputs.exists == 'false'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # npm provenance, and trusted publishing once configured
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Publish
+        working-directory: npm
+        env:
+          # First release: an npm token. After trusted publishing is configured on npmjs.com,
+          # delete the NPM_TOKEN secret and npm authenticates with this job's OIDC token.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public
+
+  rust:
+    needs: preflight
+    if: inputs.channel == 'rust' && inputs.publish && needs.preflight.outputs.exists == 'false'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # crates.io trusted publishing once configured
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - name: Trusted publishing token (when no CARGO_REGISTRY_TOKEN secret is set)
+        id: oidc
+        if: env.HAS_TOKEN != 'true'
+        uses: rust-lang/crates-io-auth-action@v1
+        env:
+          HAS_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN != '' }}
+      - name: Publish onchain-qa-core, then onchain-qa
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || steps.oidc.outputs.token }}
+        run: cargo publish --workspace --locked
+
+  go:
+    needs: preflight
+    if: inputs.channel == 'go' && inputs.publish && needs.preflight.outputs.exists == 'false'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write # pushes the go/vX.Y.Z tag
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag the module
+        run: |
+          git tag "go/v$VERSION" "$GITHUB_SHA"
+          git push origin "go/v$VERSION"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+      - name: Ask the Go proxy to fetch the release
+        run: |
+          for i in 1 2 3 4 5; do
+            GOPROXY=https://proxy.golang.org GOFLAGS=-mod=mod \
+              go list -m "github.com/Jest-Test-Team/onchain-qa/go@v$VERSION" && exit 0
+            sleep 15
+          done
+          echo "::warning::The proxy has not picked up v$VERSION yet; it will on the first download."

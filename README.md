@@ -1,0 +1,110 @@
+# onchain-qa
+
+A command-line toolkit for **QA of blockchain tracing and KYT (Know Your Transaction) tools**, shipped
+as a Rust crate, an npm package and a Go module that give byte-identical results.
+
+> 鏈上金流追蹤與 KYT 工具的 QA 工具包：產生地址邊界測試輸入、驗證地址、檢查匯出流水的餘額鏈、提供 KYT 測試案例。一份 Rust 核心，同時發布為 Rust、npm、Go 三種套件，輸出逐字相同。
+
+KYT results gate real money: a wrong *low risk* lets scam funds through, a wrong *high risk* freezes an
+honest customer. These tools are black boxes to their users, so they have to be tested from outside
+with inputs whose correct answers are known in advance. This toolkit provides those inputs and checks.
+
+## What it does
+
+```console
+$ onchain-qa address gen --seed 7
+GEN-01  fresh_valid        valid    "T…"
+        expected: Report 'no data / unknown'. Must NOT look the same as a clean, known address.
+GEN-02  bad_checksum       INVALID  "T…"
+        expected: Reject as an invalid address. Must not return a risk score.
+…
+
+$ onchain-qa address validate TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u
+INVALID  "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u"  bad_checksum: the checksum does not match: likely a typo
+
+$ onchain-qa ledger check export.csv
+rows: 34   transactions: 27
+transactions with several rows (shared hash): 7
+naive row-by-row balance mismatches:           32
+…
+RESULT: CONSISTENT. All 27 transactions chain from 0 to 792.909803.
+The naive mismatches come from shared hashes and same-second ordering, not bad data.
+
+$ onchain-qa cases            # the KYT test oracle: 13 cases with expected behaviour
+```
+
+| Command | Purpose | Exit code |
+|---|---|---|
+| `address gen [--seed N] [--format table\|csv\|json]` | Eight edge-case TRON inputs (fresh, bad checksum, wrong prefix, EVM format, …), each with the behaviour a correct tool should show | 0 |
+| `address validate <ADDR>... [--json]` | Validates addresses and says *why* one is invalid | 1 if any is invalid |
+| `ledger check <FILE.csv> [--json]` | Reconstructs an exported ledger's running balance, telling real gaps from rows that only look wrong. Reads English and Traditional Chinese headers | 1 if inconsistent |
+| `cases [--format table\|csv\|json]` | The KYT test oracle | 0 |
+
+## Install
+
+Available after the first release (see [docs/RELEASING.md](docs/RELEASING.md)):
+
+```bash
+npm install -g onchain-qa                                        # Node 20+
+cargo install onchain-qa                                         # Rust
+go install github.com/Jest-Test-Team/onchain-qa/go/cmd/onchain-qa@latest   # Go
+```
+
+As a library:
+
+```js
+import { validateAddress, checkLedgerCsv } from "onchain-qa";
+validateAddress("TR7N…").reason; // "bad_checksum"
+```
+
+```go
+q, _ := onchainqa.New(ctx)
+report, _ := q.CheckLedgerCSV(ctx, csv)
+```
+
+```rust
+let report = onchain_qa_core::ledger::check_csv(&csv)?;
+```
+
+## How it is built
+
+```
+                 crates/onchain-qa-core  (all logic, including CLI parsing and output)
+                 │                │                     │
+        crates/onchain-qa   crates/onchain-qa-wasm ──► onchain_qa.wasm
+        (Rust binary)                                   │              │
+                                                   npm/ (Node,      go/ (Go, wazero,
+                                                   no dependencies)  no cgo)
+```
+
+- **One implementation.** The logic is written once in Rust. Node and Go load the same WebAssembly
+  module through a small JSON ABI (`oqa_alloc` / `oqa_free` / `oqa_call`).
+- **The CLI lives in the core too.** Hosts only read files and supply randomness, so the three CLIs
+  print the same bytes.
+- **Held to it in CI.** [`testdata/vectors.json`](testdata/vectors.json) holds golden results that the
+  Rust, npm and Go test suites all check; `scripts/cli-parity.sh` diffs the three CLIs' stdout, stderr
+  and exit codes; and CI rebuilds the WASM module and fails if the committed bytes differ.
+
+## Development
+
+```bash
+cargo test --workspace                     # Rust (Rust 1.100, see rust-toolchain.toml)
+scripts/build-wasm.sh                      # rebuild npm/ and go/onchain_qa.wasm
+(cd npm && npm test)                       # Node
+(cd go && go test -race ./...)             # Go
+scripts/cli-parity.sh                      # all three CLIs agree
+ONCHAIN_QA_UPDATE_VECTORS=1 cargo test -p onchain-qa-core --test vectors   # after an intended change
+```
+
+Releases: [docs/RELEASING.md](docs/RELEASING.md).
+
+## Background
+
+This productises a manual study of tracing and KYT tools on a public scam report:
+[estateangela/onchain-analytics-qa-kit](https://github.com/estateangela/onchain-analytics-qa-kit)
+(method, anonymised findings). The fresh-address and bad-checksum inputs come from there: in that
+study, a KYT tool gave both the same *low risk* result as an active, known address.
+
+## License
+
+Apache-2.0
