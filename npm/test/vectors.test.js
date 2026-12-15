@@ -30,7 +30,7 @@ test("ledger.check_csv vectors", () => {
 
 test("cli.run vectors", () => {
   for (const v of vectors.cli) {
-    const res = runCli(v.args, { readFile: read });
+    const res = runCli(v.args, { inputProvider: read });
     assert.deepEqual({ stdout: res.stdout, stderr: res.stderr, exit: res.exit }, { stdout: v.stdout, stderr: v.stderr, exit: v.exit }, v.args.join(" "));
   }
 });
@@ -46,6 +46,11 @@ test("errors carry a code", () => {
   assert.throws(() => checkLedgerCsv("a\n"), { code: "no_rows" });
   assert.throws(() => call("nope"), { code: "unknown_op" });
   assert.equal(kytCases().length, 13);
+});
+
+test("runCli accepts the legacy readFile input-provider alias", () => {
+  const res = runCli(["ledger", "check", "ledger_sample.csv"], { readFile: read });
+  assert.equal(res.exit, 0);
 });
 
 test("bin: exit codes and stdin input", () => {

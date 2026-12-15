@@ -18,7 +18,7 @@ const provideStdin = (requestedInput) => {
 
 let res;
 try {
-  res = runCli(args, { readFile: provideStdin });
+  res = runCli(args, { inputProvider: provideStdin });
 } catch (e) {
   process.stderr.write(`error: ${e.message}\n`);
   process.exit(2);

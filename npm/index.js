@@ -92,26 +92,26 @@ export function kytCases() {
 }
 
 /**
- * Runs the CLI. `readFile(path)` returns a file's text when a command needs one; the default
- * refuses, because this package does not read files itself (the bin script supplies stdin as "-").
+ * Runs the CLI. `inputProvider(name)` returns an input's text when a command needs one; the
+ * default refuses, because this package does not read files itself (the bin script supplies
+ * stdin as "-"). `readFile` is accepted as a backwards-compatible alias.
  * Returns `{ stdout, stderr, exit }`.
  */
-export function runCli(
-  args,
-  {
-    readFile = (p) => {
-      throw new Error(`no file access here; pipe the file in and pass "-" instead of ${p}`);
-    },
-    random = entropy(),
-  } = {},
-) {
+export function runCli(args, options = {}) {
+  const inputProvider =
+    options.inputProvider ??
+    options.readFile ??
+    ((name) => {
+      throw new Error(`no file access here; pipe the file in and pass "-" instead of ${name}`);
+    });
+  const random = options.random ?? entropy();
   const files = {};
   for (;;) {
     const res = call("cli.run", { args, files, entropy: random });
     if (!res.need_files || res.need_files.length === 0) return res;
     for (const path of res.need_files) {
       try {
-        files[path] = readFile(path);
+        files[path] = inputProvider(path);
       } catch (e) {
         throw new Error(`cannot read ${path}: ${e.message}`);
       }

@@ -124,7 +124,7 @@ kytCases().length; // 13
 | `generateInputs({ seed? })` | `GenCase[]`: eight edge-case inputs with expected behaviour |
 | `checkLedgerCsv(csv)` | `LedgerReport`: `consistent`, `placed`, `reached`, `naive_mismatches`, … |
 | `kytCases()` | `KytCase[]`: `id`, `area`, `input`, `how_to_obtain`, `expected`, `why` |
-| `runCli(args, { readFile?, random? })` | `{ stdout, stderr, exit }`: the CLI without a process |
+| `runCli(args, { inputProvider?, random? })` | `{ stdout, stderr, exit }`: the CLI without a process (`readFile` remains a compatibility alias) |
 | `version()` | Version of the bundled core |
 | `OnchainQaError` | Thrown on bad input; carries a `code` such as `no_rows` |
 
