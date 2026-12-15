@@ -1,13 +1,34 @@
 # onchain-qa
 
-A command-line toolkit for **QA of blockchain tracing and KYT (Know Your Transaction) tools**, shipped
-as a Rust crate, an npm package and a Go module that give byte-identical results.
+**English** | [中文](README.zh-TW.md)
 
-> 鏈上金流追蹤與 KYT 工具的 QA 工具包：產生地址邊界測試輸入、驗證地址、檢查匯出流水的餘額鏈、提供 KYT 測試案例。一份 Rust 核心，同時發布為 Rust、npm、Go 三種套件，輸出逐字相同。
+A test kit for checking whether crypto risk-checking tools give correct answers, shipped as a Rust crate,
+an npm package and a Go module that give byte-identical results.
 
-KYT results gate real money: a wrong *low risk* lets scam funds through, a wrong *high risk* freezes an
-honest customer. These tools are black boxes to their users, so they have to be tested from outside
-with inputs whose correct answers are known in advance. This toolkit provides those inputs and checks.
+## What problem does this solve?
+
+When an exchange or a bank receives crypto, it pastes the sender's wallet address into a **KYT tool**
+(Know Your Transaction). The tool answers something like "low risk" or "high risk: linked to a scam".
+Think of it as a credit check for wallet addresses.
+
+That answer decides what happens to real money: a wrong *low risk* lets stolen funds through, a wrong
+*high risk* freezes an honest customer. But nobody outside the vendor can see how these tools work inside.
+So you test them the way you grade an exam: **ask questions whose answers you already know**, and compare.
+This toolkit provides those questions, the correct answers, and checks for the results.
+
+In a [study of three KYT tools](https://github.com/estateangela/onchain-analytics-qa-kit), one tool answered
+*"low risk, 100"* for a real known address, for a brand-new address that had never been used, and for an
+address with a typo in it. The correct answers were "its real risk", "no data" and "invalid address".
+`onchain-qa address gen` produces exactly these kinds of inputs.
+
+| Command | In plain words |
+|---|---|
+| `address gen` | 8 tricky test addresses, and what a correct tool should answer for each |
+| `address validate` | Is this TRON address valid? If not, why? |
+| `ledger check` | Does an exported transaction history add up, or is something missing? |
+| `cases` | A checklist of 13 test cases for KYT tools |
+
+The [npm package README](npm/README.md) explains every command in detail, in English and Chinese.
 
 ## What it does
 
