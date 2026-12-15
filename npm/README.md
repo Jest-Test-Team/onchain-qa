@@ -44,12 +44,13 @@ testing.
 | Command | What it does | When to use it |
 |---|---|---|
 | `address gen` | Makes 8 tricky test addresses (brand new, typo, wrong network, lowercased, extra spaces, …) and says what a correct tool should answer for each | Testing a KYT tool or any screen that takes an address |
-| `address validate` | Checks whether a TRON address is valid, and if not, says **why** | Checking test data, or input to your own product |
+| `address validate` | Checks whether an address is valid on TRON, an EVM chain, Bitcoin or Solana, and if not, says **why** | Checking test data, or input to your own product |
+| `address detect` | Says which chain an address belongs to; for a typo, which chain it looks like and what is wrong | Routing an address to the right tool, or a "which chain is this?" check |
 | `ledger check` | Checks a transaction history exported from a tracing tool: does each row's balance follow from the previous one? | Before you trust an exported report, for example as evidence |
 | `cases` | A checklist of 13 test cases for KYT tools, each with the expected behaviour and why it matters | Planning a test round or a vendor evaluation |
 
-TRON is the blockchain where most USDT transfers, and many scams, happen, which is why the address
-tools focus on it.
+Validation and detection cover TRON, EVM chains (Ethereum, BNB Smart Chain, Polygon, …), Bitcoin and
+Solana. `address gen` makes TRON inputs: TRON is where most USDT transfers, and many scams, happen.
 
 ## Install and try it
 
@@ -95,16 +96,43 @@ automated tests. `--format csv` or `--format json` gives output for a spreadshee
 ```console
 $ onchain-qa address validate TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u
 INVALID  "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u"  bad_checksum: the checksum does not match: likely a typo
+
+$ onchain-qa address validate --chain evm 0xdac17f958d2ee523a2206206994597c13d831ec7
+valid    "0xdac17f958d2ee523a2206206994597c13d831ec7"  note: no EIP-55 checksum (all one case): a typo would not be detected
 ```
+
+`--chain` is `tron` (the default), `evm`, `btc` or `sol`.
 
 | Reason | Meaning |
 |---|---|
 | `empty` | nothing was entered |
 | `whitespace` | spaces or line breaks around the address |
 | `not_base58` | contains a character addresses never use, such as `0`, `O`, `I` or `l` |
+| `not_hex` | EVM: contains a character that is not `0-9` or `a-f` |
+| `not_bech32` | Bitcoin `bc1…`: contains a character bech32 never uses, such as `b`, `i`, `o` or `1` |
+| `mixed_case` | Bitcoin `bc1…`: mixes upper and lower case, which is not allowed |
 | `bad_length` | too short or too long |
-| `wrong_prefix` | a well-formed address, but not for the TRON main network |
+| `wrong_prefix` | well-formed, but not for this chain's main network (EVM: missing `0x`) |
+| `wrong_network` | Bitcoin: a testnet address |
+| `wrong_variant` | Bitcoin: a Taproot address encoded the old way (Bech32 instead of Bech32m) |
 | `bad_checksum` | the built-in check digits do not match: almost always a typo |
+
+Not every chain can catch typos. An EVM address written all in one case has no checksum, and
+Solana addresses never have one, so a typo there gives another valid address. Valid results say so
+in a `note`.
+
+### `address detect`: which chain is this?
+
+```console
+$ onchain-qa address detect 0xdAC17F958D2ee523a2206206994597C13D831ec7 TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u
+evm      "0xdAC17F958D2ee523a2206206994597C13D831ec7"
+         note: the same address exists on every EVM chain (Ethereum, BNB Smart Chain, Polygon, …): the address alone does not say which
+unknown  "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u"
+         looks like tron: bad_checksum: the checksum does not match: likely a typo
+```
+
+An address valid on no chain is not just "unknown": `detect` says which chain it looks like and what
+is wrong with it, so a typo is reported as a typo. Exit code 1 if any address matches no chain.
 
 ### `ledger check`: does this exported history add up?
 
@@ -160,12 +188,17 @@ whether the same question gets the same answer twice, and how filters change the
 ## Library
 
 ```js
-import { validateAddress, generateInputs, checkLedgerCsv, kytCases } from "onchain-qa";
+import { validateAddress, detectChain, generateInputs, checkLedgerCsv, kytCases } from "onchain-qa";
 import { readFileSync } from "node:fs";
 
 validateAddress("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u");
 // { input: "TR7N…", valid: false, reason: "bad_checksum",
 //   message: "the checksum does not match: likely a typo" }
+
+validateAddress("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", { chain: "btc" }).valid; // true
+
+detectChain("0xdAC17F958D2ee523a2206206994597C13D831ec7").matches;
+// [{ chain: "evm", note: "the same address exists on every EVM chain …" }]
 
 const inputs = generateInputs({ seed: 7 }); // 8 test addresses with the expected answer for each
 
@@ -177,7 +210,8 @@ kytCases().length; // 13
 
 | Export | Returns |
 |---|---|
-| `validateAddress(address)` | `Validation`: `valid`, and `reason` and `message` when invalid |
+| `validateAddress(address, { chain? })` | `Validation`: `valid`, `reason` and `message` when invalid, `note` when valid with a caveat |
+| `detectChain(address)` | `Detection`: `matches` (chains it is valid on), and `likely` when it matches none |
 | `generateInputs({ seed? })` | `GenCase[]`: 8 test inputs with expected behaviour |
 | `checkLedgerCsv(csv)` | `LedgerReport`: `consistent`, `placed`, `reached`, `naive_mismatches`, … |
 | `kytCases()` | `KytCase[]`: `id`, `area`, `input`, `how_to_obtain`, `expected`, `why` |
@@ -254,11 +288,13 @@ Releases are published from GitHub Actions with
 | 指令 | 做什麼 | 什麼時候用 |
 |---|---|---|
 | `address gen` | 產生 8 個「刁鑽」的測試地址（全新的、打錯字的、別條鏈的、變小寫的、前後多空白的…），並說明正確的工具應該怎麼回答 | 測試 KYT 工具，或任何需要輸入地址的畫面 |
-| `address validate` | 檢查 TRON 地址是否有效；無效時告訴你**為什麼** | 檢查測試資料，或驗證自家產品的輸入 |
+| `address validate` | 檢查 TRON、EVM 鏈、比特幣或 Solana 的地址是否有效；無效時告訴你**為什麼** | 檢查測試資料，或驗證自家產品的輸入 |
+| `address detect` | 判斷地址屬於哪條鏈；打錯字時，說明它看起來像哪條鏈、錯在哪裡 | 把地址交給正確的工具查詢，或回答「這是哪條鏈？」 |
 | `ledger check` | 檢查從追蹤工具匯出的交易紀錄：每一列的餘額，是否都能從上一筆推算出來？ | 在相信一份匯出報表之前，例如要拿去當證據時 |
 | `cases` | 13 個 KYT 工具測試案例的清單，每個都附上預期行為和原因 | 規劃一輪測試，或評估要採購哪家工具 |
 
-TRON 是大部分 USDT 轉帳（也是很多詐騙）發生的區塊鏈，所以地址相關的工具以它為主。
+地址驗證和鏈種辨識支援 TRON、EVM 鏈（以太坊、BNB Smart Chain、Polygon…）、比特幣和 Solana。
+`address gen` 目前產生 TRON 的測試輸入，因為 TRON 是大部分 USDT 轉帳（也是很多詐騙）發生的區塊鏈。
 
 ### 安裝與試用
 
@@ -286,14 +322,33 @@ onchain-qa cases                                                # 列出測試�
 
 ### `address validate`：這個地址是真的嗎？不是的話，為什麼？
 
+用 `--chain` 指定鏈：`tron`（預設）、`evm`、`btc` 或 `sol`。
+
 | 原因 | 意思 |
 |---|---|
 | `empty` | 什麼都沒輸入 |
 | `whitespace` | 地址前後有空白或換行 |
 | `not_base58` | 含有地址不會用到的字元，例如 `0`、`O`、`I`、`l` |
+| `not_hex` | EVM：含有 `0-9`、`a-f` 以外的字元 |
+| `not_bech32` | 比特幣 `bc1…`：含有 bech32 不會用到的字元，例如 `b`、`i`、`o`、`1` |
+| `mixed_case` | 比特幣 `bc1…`：大小寫混用，這是不允許的 |
 | `bad_length` | 太短或太長 |
-| `wrong_prefix` | 格式正確，但不是 TRON 主網的地址 |
+| `wrong_prefix` | 格式正確，但不是這條鏈主網的地址（EVM：少了 `0x`） |
+| `wrong_network` | 比特幣：測試網的地址 |
+| `wrong_variant` | 比特幣：Taproot 地址用了舊的編碼方式（Bech32，應該是 Bech32m） |
 | `bad_checksum` | 地址內建的檢查碼對不上：幾乎都是打錯字 |
+
+不是每條鏈都抓得到打錯字。EVM 地址如果全部大寫或全部小寫，就沒有檢查碼；Solana 地址則完全沒有檢查碼，
+打錯一個字通常會變成另一個「有效」的地址。這些情況會在有效結果的 `note` 欄位提醒你。
+
+### `address detect`：這是哪條鏈的地址？
+
+輸出範例請看上方英文版。
+
+在任何鏈上都無效的地址，不會只顯示「unknown」：`detect` 會說明它**看起來像哪條鏈、錯在哪裡**，
+所以打錯字會被當成打錯字回報。只要有任何地址對不上任何鏈，結束代碼就是 1。
+
+注意：**EVM 地址在以太坊、BSC、Polygon 等所有 EVM 鏈上都長得一樣**，光看地址無法判斷是哪一條，結果會特別註明。
 
 ### `ledger check`：這份匯出的紀錄，帳對得起來嗎？
 

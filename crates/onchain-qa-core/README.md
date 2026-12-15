@@ -3,7 +3,8 @@
 The core of [onchain-qa](https://github.com/Jest-Test-Team/onchain-qa): test inputs and checks for QA
 of blockchain tracing and KYT tools.
 
-- `tron`: TRON address validation that says why an address is invalid
+- `address`: address validation for TRON, EVM chains, Bitcoin and Solana that says why an address
+  is invalid, and `detect`, which says which chain an address belongs to
 - `generate`: edge-case inputs with the behaviour a correct tool should show
 - `ledger`: running-balance reconstruction for exported address ledgers
 - `cases`: a KYT test oracle

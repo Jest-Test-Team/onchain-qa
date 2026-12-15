@@ -5,7 +5,8 @@ Command-line toolkit for QA of blockchain tracing and KYT tools.
 ```bash
 cargo install onchain-qa
 onchain-qa address gen --seed 7          # edge-case TRON inputs and what a correct tool should do
-onchain-qa address validate <ADDRESS>    # says why an address is invalid
+onchain-qa address validate <ADDRESS>    # says why an address is invalid (--chain tron|evm|btc|sol)
+onchain-qa address detect <ADDRESS>      # which chain an address belongs to
 onchain-qa ledger check export.csv       # running-balance reconstruction of a ledger export
 onchain-qa cases                         # KYT test oracle
 ```

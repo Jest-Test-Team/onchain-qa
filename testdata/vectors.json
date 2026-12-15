@@ -7,7 +7,7 @@
       "exit": 0,
       "file": null,
       "stderr": "",
-      "stdout": "onchain-qa: QA toolkit for blockchain tracing and KYT tools\n\nUsage:\n  onchain-qa address validate <ADDRESS>... [--json]\n  onchain-qa address gen [--seed <N>] [--format table|csv|json]\n  onchain-qa ledger check <FILE.csv> [--json]\n  onchain-qa cases [--format table|csv|json]\n  onchain-qa --version | --help\n\nExit codes:\n  0  success (all addresses valid; ledger consistent)\n  1  a finding (an invalid address; an inconsistent ledger)\n  2  usage or input error\n"
+      "stdout": "onchain-qa: QA toolkit for blockchain tracing and KYT tools\n\nUsage:\n  onchain-qa address validate <ADDRESS>... [--chain <CHAIN>] [--json]\n  onchain-qa address detect <ADDRESS>... [--json]\n  onchain-qa address gen [--seed <N>] [--format table|csv|json]\n  onchain-qa ledger check <FILE.csv> [--json]\n  onchain-qa cases [--format table|csv|json]\n  onchain-qa --version | --help\n\nChains: tron (default), evm, btc, sol\n\nExit codes:\n  0  success (all addresses valid; ledger consistent)\n  1  a finding (an invalid address; an inconsistent ledger)\n  2  usage or input error\n"
     },
     {
       "args": [
@@ -121,7 +121,7 @@
       ],
       "exit": 2,
       "file": null,
-      "stderr": "error: --seed must be a non-negative integer\n\nonchain-qa: QA toolkit for blockchain tracing and KYT tools\n\nUsage:\n  onchain-qa address validate <ADDRESS>... [--json]\n  onchain-qa address gen [--seed <N>] [--format table|csv|json]\n  onchain-qa ledger check <FILE.csv> [--json]\n  onchain-qa cases [--format table|csv|json]\n  onchain-qa --version | --help\n\nExit codes:\n  0  success (all addresses valid; ledger consistent)\n  1  a finding (an invalid address; an inconsistent ledger)\n  2  usage or input error\n",
+      "stderr": "error: --seed must be a non-negative integer\n\nonchain-qa: QA toolkit for blockchain tracing and KYT tools\n\nUsage:\n  onchain-qa address validate <ADDRESS>... [--chain <CHAIN>] [--json]\n  onchain-qa address detect <ADDRESS>... [--json]\n  onchain-qa address gen [--seed <N>] [--format table|csv|json]\n  onchain-qa ledger check <FILE.csv> [--json]\n  onchain-qa cases [--format table|csv|json]\n  onchain-qa --version | --help\n\nChains: tron (default), evm, btc, sol\n\nExit codes:\n  0  success (all addresses valid; ledger consistent)\n  1  a finding (an invalid address; an inconsistent ledger)\n  2  usage or input error\n",
       "stdout": ""
     },
     {
@@ -130,8 +130,192 @@
       ],
       "exit": 2,
       "file": null,
-      "stderr": "error: unknown command \"frobnicate\"\n\nonchain-qa: QA toolkit for blockchain tracing and KYT tools\n\nUsage:\n  onchain-qa address validate <ADDRESS>... [--json]\n  onchain-qa address gen [--seed <N>] [--format table|csv|json]\n  onchain-qa ledger check <FILE.csv> [--json]\n  onchain-qa cases [--format table|csv|json]\n  onchain-qa --version | --help\n\nExit codes:\n  0  success (all addresses valid; ledger consistent)\n  1  a finding (an invalid address; an inconsistent ledger)\n  2  usage or input error\n",
+      "stderr": "error: unknown command \"frobnicate\"\n\nonchain-qa: QA toolkit for blockchain tracing and KYT tools\n\nUsage:\n  onchain-qa address validate <ADDRESS>... [--chain <CHAIN>] [--json]\n  onchain-qa address detect <ADDRESS>... [--json]\n  onchain-qa address gen [--seed <N>] [--format table|csv|json]\n  onchain-qa ledger check <FILE.csv> [--json]\n  onchain-qa cases [--format table|csv|json]\n  onchain-qa --version | --help\n\nChains: tron (default), evm, btc, sol\n\nExit codes:\n  0  success (all addresses valid; ledger consistent)\n  1  a finding (an invalid address; an inconsistent ledger)\n  2  usage or input error\n",
       "stdout": ""
+    },
+    {
+      "args": [
+        "address",
+        "validate",
+        "--chain",
+        "evm",
+        "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+        "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "0xDAC17F958D2ee523a2206206994597C13D831ec7"
+      ],
+      "exit": 1,
+      "file": null,
+      "stderr": "",
+      "stdout": "valid    \"0xdAC17F958D2ee523a2206206994597C13D831ec7\"\nvalid    \"0xdac17f958d2ee523a2206206994597c13d831ec7\"  note: no EIP-55 checksum (all one case): a typo would not be detected\nINVALID  \"0xDAC17F958D2ee523a2206206994597C13D831ec7\"  bad_checksum: the mixed-case checksum (EIP-55) does not match: likely a typo\n"
+    },
+    {
+      "args": [
+        "address",
+        "validate",
+        "--chain=btc",
+        "--json",
+        "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+        "tb1qqurswpc8qurswpc8qurswpc8qurswpc800zzll"
+      ],
+      "exit": 1,
+      "file": null,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"input\": \"bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq\",\n    \"valid\": true\n  },\n  {\n    \"input\": \"tb1qqurswpc8qurswpc8qurswpc8qurswpc800zzll\",\n    \"valid\": false,\n    \"reason\": \"wrong_network\",\n    \"message\": \"the address is a Bitcoin testnet address, not mainnet\"\n  }\n]\n"
+    },
+    {
+      "args": [
+        "address",
+        "detect",
+        "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+        "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u",
+        "hello"
+      ],
+      "exit": 1,
+      "file": null,
+      "stderr": "",
+      "stdout": "tron     \"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\"\nevm      \"0xdac17f958d2ee523a2206206994597c13d831ec7\"\n         note: the same address exists on every EVM chain (Ethereum, BNB Smart Chain, Polygon, …): the address alone does not say which; no EIP-55 checksum (all one case): a typo would not be detected\nbtc      \"bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq\"\nsol      \"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA\"\n         note: Solana addresses have no checksum: a typo usually gives another valid address\nunknown  \"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u\"\n         looks like tron: bad_checksum: the checksum does not match: likely a typo\nunknown  \"hello\"\n         not an address of any supported chain (tron, evm, btc, sol)\n"
+    },
+    {
+      "args": [
+        "address",
+        "detect",
+        "--json",
+        "0xDAC17F958D2ee523a2206206994597C13D831ec7"
+      ],
+      "exit": 1,
+      "file": null,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"input\": \"0xDAC17F958D2ee523a2206206994597C13D831ec7\",\n    \"matches\": [],\n    \"likely\": {\n      \"chain\": \"evm\",\n      \"reason\": \"bad_checksum\",\n      \"message\": \"the mixed-case checksum (EIP-55) does not match: likely a typo\"\n    }\n  }\n]\n"
+    },
+    {
+      "args": [
+        "address",
+        "validate",
+        "--chain",
+        "doge",
+        "x"
+      ],
+      "exit": 2,
+      "file": null,
+      "stderr": "error: unknown chain \"doge\": use tron, evm, btc or sol\n\nonchain-qa: QA toolkit for blockchain tracing and KYT tools\n\nUsage:\n  onchain-qa address validate <ADDRESS>... [--chain <CHAIN>] [--json]\n  onchain-qa address detect <ADDRESS>... [--json]\n  onchain-qa address gen [--seed <N>] [--format table|csv|json]\n  onchain-qa ledger check <FILE.csv> [--json]\n  onchain-qa cases [--format table|csv|json]\n  onchain-qa --version | --help\n\nChains: tron (default), evm, btc, sol\n\nExit codes:\n  0  success (all addresses valid; ledger consistent)\n  1  a finding (an invalid address; an inconsistent ledger)\n  2  usage or input error\n",
+      "stdout": ""
+    }
+  ],
+  "detect": [
+    {
+      "expected": {
+        "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+        "matches": [
+          {
+            "chain": "tron"
+          }
+        ]
+      },
+      "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    },
+    {
+      "expected": {
+        "input": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+        "matches": [
+          {
+            "chain": "evm",
+            "note": "the same address exists on every EVM chain (Ethereum, BNB Smart Chain, Polygon, …): the address alone does not say which"
+          }
+        ]
+      },
+      "input": "0xdAC17F958D2ee523a2206206994597C13D831ec7"
+    },
+    {
+      "expected": {
+        "input": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "matches": [
+          {
+            "chain": "evm",
+            "note": "the same address exists on every EVM chain (Ethereum, BNB Smart Chain, Polygon, …): the address alone does not say which; no EIP-55 checksum (all one case): a typo would not be detected"
+          }
+        ]
+      },
+      "input": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+    },
+    {
+      "expected": {
+        "input": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        "matches": [
+          {
+            "chain": "btc"
+          }
+        ]
+      },
+      "input": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+    },
+    {
+      "expected": {
+        "input": "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+        "matches": [
+          {
+            "chain": "btc"
+          }
+        ]
+      },
+      "input": "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
+    },
+    {
+      "expected": {
+        "input": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "matches": [
+          {
+            "chain": "sol",
+            "note": "Solana addresses have no checksum: a typo usually gives another valid address"
+          }
+        ]
+      },
+      "input": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    },
+    {
+      "expected": {
+        "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u",
+        "likely": {
+          "chain": "tron",
+          "message": "the checksum does not match: likely a typo",
+          "reason": "bad_checksum"
+        },
+        "matches": []
+      },
+      "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u"
+    },
+    {
+      "expected": {
+        "input": "0xDAC17F958D2ee523a2206206994597C13D831ec7",
+        "likely": {
+          "chain": "evm",
+          "message": "the mixed-case checksum (EIP-55) does not match: likely a typo",
+          "reason": "bad_checksum"
+        },
+        "matches": []
+      },
+      "input": "0xDAC17F958D2ee523a2206206994597C13D831ec7"
+    },
+    {
+      "expected": {
+        "input": " 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        "likely": {
+          "chain": "btc",
+          "message": "the address has leading or trailing whitespace",
+          "reason": "whitespace"
+        },
+        "matches": []
+      },
+      "input": " 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+    },
+    {
+      "expected": {
+        "input": "hello",
+        "matches": []
+      },
+      "input": "hello"
     }
   ],
   "generate": [
@@ -460,6 +644,7 @@
   ],
   "validate": [
     {
+      "chain": "tron",
       "expected": {
         "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
         "valid": true
@@ -467,6 +652,7 @@
       "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
     },
     {
+      "chain": "tron",
       "expected": {
         "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u",
         "message": "the checksum does not match: likely a typo",
@@ -476,6 +662,7 @@
       "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u"
     },
     {
+      "chain": "tron",
       "expected": {
         "input": " TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
         "message": "the address has leading or trailing whitespace",
@@ -485,6 +672,7 @@
       "input": " TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
     },
     {
+      "chain": "tron",
       "expected": {
         "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6",
         "message": "the address is not a TRON mainnet address (prefix 0x41)",
@@ -494,6 +682,7 @@
       "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6"
     },
     {
+      "chain": "tron",
       "expected": {
         "input": "T0abc",
         "message": "the address has a character outside the base58 alphabet",
@@ -503,6 +692,7 @@
       "input": "T0abc"
     },
     {
+      "chain": "tron",
       "expected": {
         "input": "0x0000000000000000000000000000000000000000",
         "message": "the address has a character outside the base58 alphabet",
@@ -512,6 +702,7 @@
       "input": "0x0000000000000000000000000000000000000000"
     },
     {
+      "chain": "tron",
       "expected": {
         "input": "",
         "message": "the address is empty",
@@ -521,6 +712,7 @@
       "input": ""
     },
     {
+      "chain": "tron",
       "expected": {
         "input": "tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t",
         "message": "the address has a character outside the base58 alphabet",
@@ -528,6 +720,183 @@
         "valid": false
       },
       "input": "tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t"
+    },
+    {
+      "chain": "evm",
+      "expected": {
+        "input": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+        "valid": true
+      },
+      "input": "0xdAC17F958D2ee523a2206206994597C13D831ec7"
+    },
+    {
+      "chain": "evm",
+      "expected": {
+        "input": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "note": "no EIP-55 checksum (all one case): a typo would not be detected",
+        "valid": true
+      },
+      "input": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+    },
+    {
+      "chain": "evm",
+      "expected": {
+        "input": "0xDAC17F958D2ee523a2206206994597C13D831ec7",
+        "message": "the mixed-case checksum (EIP-55) does not match: likely a typo",
+        "reason": "bad_checksum",
+        "valid": false
+      },
+      "input": "0xDAC17F958D2ee523a2206206994597C13D831ec7"
+    },
+    {
+      "chain": "evm",
+      "expected": {
+        "input": "dAC17F958D2ee523a2206206994597C13D831ec7",
+        "message": "the address does not start with 0x",
+        "reason": "wrong_prefix",
+        "valid": false
+      },
+      "input": "dAC17F958D2ee523a2206206994597C13D831ec7"
+    },
+    {
+      "chain": "evm",
+      "expected": {
+        "input": "0xdAC17F958D2ee523a2206206994597C13D831ec",
+        "message": "the address does not have 40 hex digits after 0x",
+        "reason": "bad_length",
+        "valid": false
+      },
+      "input": "0xdAC17F958D2ee523a2206206994597C13D831ec"
+    },
+    {
+      "chain": "evm",
+      "expected": {
+        "input": "0xgAC17F958D2ee523a2206206994597C13D831ec7",
+        "message": "the address has a character that is not a hex digit",
+        "reason": "not_hex",
+        "valid": false
+      },
+      "input": "0xgAC17F958D2ee523a2206206994597C13D831ec7"
+    },
+    {
+      "chain": "btc",
+      "expected": {
+        "input": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        "valid": true
+      },
+      "input": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+    },
+    {
+      "chain": "btc",
+      "expected": {
+        "input": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb",
+        "message": "the checksum does not match: likely a typo",
+        "reason": "bad_checksum",
+        "valid": false
+      },
+      "input": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb"
+    },
+    {
+      "chain": "btc",
+      "expected": {
+        "input": "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+        "valid": true
+      },
+      "input": "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
+    },
+    {
+      "chain": "btc",
+      "expected": {
+        "input": "BC1QAR0SRRR7XFKVY5L643LYDNW9RE59GTZZWF5MDQ",
+        "valid": true
+      },
+      "input": "BC1QAR0SRRR7XFKVY5L643LYDNW9RE59GTZZWF5MDQ"
+    },
+    {
+      "chain": "btc",
+      "expected": {
+        "input": "BC1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+        "message": "the address mixes upper and lower case, which bech32 forbids",
+        "reason": "mixed_case",
+        "valid": false
+      },
+      "input": "BC1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
+    },
+    {
+      "chain": "btc",
+      "expected": {
+        "input": "tb1qqurswpc8qurswpc8qurswpc8qurswpc800zzll",
+        "message": "the address is a Bitcoin testnet address, not mainnet",
+        "reason": "wrong_network",
+        "valid": false
+      },
+      "input": "tb1qqurswpc8qurswpc8qurswpc8qurswpc800zzll"
+    },
+    {
+      "chain": "btc",
+      "expected": {
+        "input": "bc1ppyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysczn77x",
+        "message": "the SegWit address uses the wrong checksum variant (v0 needs Bech32, v1 and later need Bech32m)",
+        "reason": "wrong_variant",
+        "valid": false
+      },
+      "input": "bc1ppyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysczn77x"
+    },
+    {
+      "chain": "btc",
+      "expected": {
+        "input": "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0",
+        "valid": true
+      },
+      "input": "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0"
+    },
+    {
+      "chain": "sol",
+      "expected": {
+        "input": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "note": "Solana addresses have no checksum: a typo usually gives another valid address",
+        "valid": true
+      },
+      "input": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    },
+    {
+      "chain": "sol",
+      "expected": {
+        "input": "11111111111111111111111111111111",
+        "note": "Solana addresses have no checksum: a typo usually gives another valid address",
+        "valid": true
+      },
+      "input": "11111111111111111111111111111111"
+    },
+    {
+      "chain": "sol",
+      "expected": {
+        "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+        "message": "the address does not decode to 32 bytes",
+        "reason": "bad_length",
+        "valid": false
+      },
+      "input": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    },
+    {
+      "chain": "sol",
+      "expected": {
+        "input": "Tokenkeg0feZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "message": "the address has a character outside the base58 alphabet",
+        "reason": "not_base58",
+        "valid": false
+      },
+      "input": "Tokenkeg0feZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    },
+    {
+      "chain": "sol",
+      "expected": {
+        "input": " TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "message": "the address has leading or trailing whitespace",
+        "reason": "whitespace",
+        "valid": false
+      },
+      "input": " TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
     }
   ]
 }

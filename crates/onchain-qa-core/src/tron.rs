@@ -1,13 +1,15 @@
 //! TRON base58check addresses.
 
-use serde::Serialize;
 use sha2::{Digest, Sha256};
 
+use crate::address::{self, Reason, Validation};
 use crate::base58;
+use crate::chain::Chain;
 
 /// Mainnet address prefix: every TRON address starts with `T`.
 pub const PREFIX: u8 = 0x41;
 
+/// The base58check checksum: the first 4 bytes of a double SHA-256. Bitcoin uses the same one.
 pub fn checksum(payload: &[u8]) -> [u8; 4] {
     let h = Sha256::digest(Sha256::digest(payload));
     [h[0], h[1], h[2], h[3]]
@@ -27,41 +29,7 @@ pub fn address(account: &[u8; 20]) -> String {
     encode_payload(&payload)
 }
 
-/// Why an address is not valid. The order is the order of the checks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Reason {
-    Empty,
-    Whitespace,
-    NotBase58,
-    BadLength,
-    WrongPrefix,
-    BadChecksum,
-}
-
-impl Reason {
-    pub fn message(self) -> &'static str {
-        match self {
-            Reason::Empty => "the address is empty",
-            Reason::Whitespace => "the address has leading or trailing whitespace",
-            Reason::NotBase58 => "the address has a character outside the base58 alphabet",
-            Reason::BadLength => "the address does not decode to 25 bytes",
-            Reason::WrongPrefix => "the address is not a TRON mainnet address (prefix 0x41)",
-            Reason::BadChecksum => "the checksum does not match: likely a typo",
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Validation {
-    pub input: String,
-    pub valid: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub reason: Option<Reason>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub message: Option<&'static str>,
-}
-
+/// Checks a TRON address. The order of the checks decides which reason is reported.
 pub fn check(input: &str) -> Result<(), Reason> {
     if input.is_empty() {
         return Err(Reason::Empty);
@@ -82,14 +50,9 @@ pub fn check(input: &str) -> Result<(), Reason> {
     Ok(())
 }
 
+/// Validates a TRON address: the same as [`address::validate`] with [`Chain::Tron`].
 pub fn validate(input: &str) -> Validation {
-    let reason = check(input).err();
-    Validation {
-        input: input.to_string(),
-        valid: reason.is_none(),
-        reason,
-        message: reason.map(Reason::message),
-    }
+    address::validate(Chain::Tron, input)
 }
 
 pub fn is_valid(input: &str) -> bool {

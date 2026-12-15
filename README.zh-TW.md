@@ -20,7 +20,8 @@
 | 指令 | 白話說明 |
 |---|---|
 | `address gen` | 產生 8 個刁鑽的測試地址，並說明正確的工具應該怎麼回答 |
-| `address validate` | 這個 TRON 地址有效嗎？無效的話，原因是什麼？ |
+| `address validate` | 這個地址在 TRON、EVM 鏈、比特幣或 Solana 上有效嗎？無效的話，原因是什麼？ |
+| `address detect` | 這是哪條鏈的地址？打錯字的話，它看起來像哪條鏈、錯在哪裡？ |
 | `ledger check` | 一份匯出的交易紀錄，帳對得起來嗎？還是少了什麼？ |
 | `cases` | 13 個 KYT 工具測試案例的清單 |
 
@@ -54,7 +55,8 @@ The naive mismatches come from shared hashes and same-second ordering, not bad d
 | 指令 | 用途 | 結束代碼 |
 |---|---|---|
 | `address gen [--seed N] [--format table\|csv\|json]` | 8 個邊界測試地址（全新、檢查碼錯誤、前綴錯誤、EVM 格式…），附上正確工具應有的行為 | 0 |
-| `address validate <ADDR>... [--json]` | 驗證地址，無效時說明**原因** | 有任何無效地址時為 1 |
+| `address validate <ADDR>... [--chain C] [--json]` | 在 `tron`（預設）、`evm`、`btc` 或 `sol` 上驗證地址，無效時說明**原因** | 有任何無效地址時為 1 |
+| `address detect <ADDR>... [--json]` | 地址在哪些鏈上有效；無效時說明看起來像哪條鏈、原因是什麼 | 有任何地址對不上任何鏈時為 1 |
 | `ledger check <FILE.csv> [--json]` | 重建匯出紀錄的餘額鏈，分辨真正的缺漏和只是「看起來錯」的列。支援英文和繁體中文欄位名稱 | 帳對不上時為 1 |
 | `cases [--format table\|csv\|json]` | KYT 測試案例清單 | 0 |
 

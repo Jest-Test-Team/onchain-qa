@@ -6,13 +6,15 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::{VERSION, cases, cli, generate, ledger, tron};
+use crate::chain::Chain;
+use crate::{VERSION, address, cases, cli, generate, ledger};
 
 /// ABI revision. Hosts refuse a module with a different major revision.
-pub const ABI_VERSION: &str = "1.0";
+pub const ABI_VERSION: &str = "1.1";
 
-pub const OPS: [&str; 7] = [
+pub const OPS: [&str; 8] = [
     "abi.version",
+    "address.detect",
     "address.generate",
     "address.validate",
     "cases.kyt",
@@ -23,6 +25,14 @@ pub const OPS: [&str; 7] = [
 
 #[derive(Deserialize)]
 struct ValidateIn {
+    address: String,
+    /// Defaults to TRON, the only chain before ABI 1.1.
+    #[serde(default)]
+    chain: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct DetectIn {
     address: String,
 }
 
@@ -55,7 +65,14 @@ pub fn call(op: &str, input: &[u8]) -> Value {
     let result = match op {
         "abi.version" => Ok(ok(json!({ "abi": ABI_VERSION, "module": VERSION }))),
         "abi.ops" => Ok(ok(OPS)),
-        "address.validate" => parse::<ValidateIn>(input).map(|i| ok(tron::validate(&i.address))),
+        "address.validate" => parse::<ValidateIn>(input).and_then(|i| {
+            let chain = match i.chain.as_deref() {
+                None => Chain::Tron,
+                Some(name) => Chain::parse(name).map_err(|m| error("invalid_input", m))?,
+            };
+            Ok(ok(address::validate(chain, &i.address)))
+        }),
+        "address.detect" => parse::<DetectIn>(input).map(|i| ok(address::detect(&i.address))),
         "address.generate" => parse::<GenerateIn>(input).and_then(|i| {
             let account = match (i.seed, i.entropy) {
                 (Some(seed), _) => generate::account_from_seed(seed),
@@ -106,6 +123,24 @@ mod tests {
         assert_eq!(
             call("address.validate", br#"{"address":"T1"}"#)["ok"]["valid"],
             false
+        );
+        assert_eq!(
+            call(
+                "address.validate",
+                br#"{"address":"1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa","chain":"btc"}"#
+            )["ok"]["valid"],
+            true
+        );
+        assert_eq!(
+            call("address.validate", br#"{"address":"x","chain":"doge"}"#)["err"]["code"],
+            "invalid_input"
+        );
+        assert_eq!(
+            call(
+                "address.detect",
+                br#"{"address":"0xdAC17F958D2ee523a2206206994597C13D831ec7"}"#
+            )["ok"]["matches"][0]["chain"],
+            "evm"
         );
         assert_eq!(
             call("ledger.check_csv", br#"{"csv":"a\n"}"#)["err"]["code"],

@@ -24,7 +24,8 @@ address with a typo in it. The correct answers were "its real risk", "no data" a
 | Command | In plain words |
 |---|---|
 | `address gen` | 8 tricky test addresses, and what a correct tool should answer for each |
-| `address validate` | Is this TRON address valid? If not, why? |
+| `address validate` | Is this address valid on TRON, an EVM chain, Bitcoin or Solana? If not, why? |
+| `address detect` | Which chain is this address on? For a typo: which chain it looks like, and what is wrong |
 | `ledger check` | Does an exported transaction history add up, or is something missing? |
 | `cases` | A checklist of 13 test cases for KYT tools |
 
@@ -57,7 +58,8 @@ $ onchain-qa cases            # the KYT test oracle: 13 cases with expected beha
 | Command | Purpose | Exit code |
 |---|---|---|
 | `address gen [--seed N] [--format table\|csv\|json]` | Eight edge-case TRON inputs (fresh, bad checksum, wrong prefix, EVM format, …), each with the behaviour a correct tool should show | 0 |
-| `address validate <ADDR>... [--json]` | Validates addresses and says *why* one is invalid | 1 if any is invalid |
+| `address validate <ADDR>... [--chain C] [--json]` | Validates addresses on `tron` (default), `evm`, `btc` or `sol`, and says *why* one is invalid | 1 if any is invalid |
+| `address detect <ADDR>... [--json]` | Which chains an address is valid on; for an invalid one, the chain it looks like and why | 1 if any matches no chain |
 | `ledger check <FILE.csv> [--json]` | Reconstructs an exported ledger's running balance, telling real gaps from rows that only look wrong. Reads English and Traditional Chinese headers | 1 if inconsistent |
 | `cases [--format table\|csv\|json]` | The KYT test oracle | 0 |
 

@@ -16,9 +16,14 @@ const testdata = "../testdata"
 
 type vectors struct {
 	Validate []struct {
+		Chain    string          `json:"chain"`
 		Input    string          `json:"input"`
 		Expected json.RawMessage `json:"expected"`
 	} `json:"validate"`
+	Detect []struct {
+		Input    string          `json:"input"`
+		Expected json.RawMessage `json:"expected"`
+	} `json:"detect"`
 	Generate []struct {
 		Seed     uint64          `json:"seed"`
 		Expected json.RawMessage `json:"expected"`
@@ -80,11 +85,18 @@ func TestVectors(t *testing.T) {
 	ctx := context.Background()
 
 	for _, c := range v.Validate {
-		got, err := q.ValidateAddress(ctx, c.Input)
+		got, err := q.ValidateAddressOn(ctx, c.Chain, c.Input)
 		if err != nil {
 			t.Fatal(err)
 		}
-		sameJSON(t, "validate "+c.Input, got, c.Expected)
+		sameJSON(t, "validate "+c.Chain+" "+c.Input, got, c.Expected)
+	}
+	for _, c := range v.Detect {
+		got, err := q.DetectChain(ctx, c.Input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sameJSON(t, "detect "+c.Input, got, c.Expected)
 	}
 	for _, c := range v.Generate {
 		got, err := q.GenerateInputs(ctx, c.Seed)
@@ -133,6 +145,24 @@ func TestRandomInputsDiffer(t *testing.T) {
 	b, _ := q.GenerateRandomInputs(ctx)
 	if a[0].Input == b[0].Input {
 		t.Fatal("two random generations produced the same address")
+	}
+}
+
+func TestValidateAddressDefaultsToTron(t *testing.T) {
+	ctx := context.Background()
+	q, err := New(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer q.Close(ctx) //nolint:errcheck
+	v, err := q.ValidateAddress(ctx, "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t")
+	if err != nil || !v.Valid {
+		t.Fatalf("got %+v, %v", v, err)
+	}
+	_, err = q.ValidateAddressOn(ctx, "doge", "x")
+	var e *Error
+	if !errors.As(err, &e) || e.Code != "invalid_input" {
+		t.Fatalf("got %v, want invalid_input", err)
 	}
 }
 
