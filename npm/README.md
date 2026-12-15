@@ -38,7 +38,7 @@ npm install onchain-qa        # library
 |---|---|---|
 | `address gen [--seed N] [--format table\|csv\|json]` | Eight edge-case TRON inputs, each with the behaviour a correct tool should show | 0 |
 | `address validate <ADDRESS>... [--json]` | Validates addresses and says *why* one is invalid | 1 if any is invalid |
-| `ledger check <FILE.csv> [--json]` | Reconstructs an exported ledger's running balance. Reads English and Traditional Chinese headers | 1 if inconsistent |
+| `ledger check - [--json] < FILE.csv` | Reads the CSV from stdin (`-`); this package opens no files. Reconstructs an exported ledger's running balance. Reads English and Traditional Chinese headers | 1 if inconsistent |
 | `cases [--format table\|csv\|json]` | The KYT test oracle: 13 cases with expected behaviour | 0 |
 
 Exit code 2 means a usage or input error, so the commands can gate a CI job directly.
@@ -77,7 +77,7 @@ transactions in the same second come out in arbitrary order. `ledger check` look
 transactions that chains from the opening balance, and reports a problem only when none exists.
 
 ```console
-$ onchain-qa ledger check export.csv
+$ onchain-qa ledger check - < export.csv
 rows: 5   transactions: 4
 transactions with several rows (shared hash): 1
 timestamps shared by several transactions:    0
@@ -136,11 +136,12 @@ All functions are synchronous. The WebAssembly module is loaded on the first cal
 |---|---|
 | `index.js`, `index.d.ts` | The JavaScript wrapper and its types |
 | `bin/onchain-qa.js` | The CLI entry point |
-| `onchain_qa.wasm` | The Rust core, built from [`crates/`](https://github.com/Jest-Test-Team/onchain-qa/tree/main/crates) |
+| `wasm-data.js` | The Rust core, built from [`crates/`](https://github.com/Jest-Test-Team/onchain-qa/tree/main/crates), embedded as base64 |
 
 The WebAssembly module imports nothing from the host, so it has no file system, network or clock access.
-The wrapper reads a file only when a CLI command names one. CI rebuilds the `.wasm` from source on every
-push and fails if the committed bytes differ, so the published module is the one the source produces.
+The package never imports `node:fs`: the module is embedded and the CLI takes input on stdin. CI rebuilds the
+`.wasm` from source on every push and fails if the committed bytes (or the embedded copy) differ, so the
+published module is the one the source produces.
 
 ## Links
 

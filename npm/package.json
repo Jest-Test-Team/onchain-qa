@@ -34,7 +34,7 @@
     "index.js",
     "index.d.ts",
     "bin/",
-    "onchain_qa.wasm",
+    "wasm-data.js",
     "README.md",
     "LICENSE"
   ],

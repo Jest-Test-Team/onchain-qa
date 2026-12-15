@@ -1,6 +1,7 @@
 // onchain-qa for Node.js: the Rust core compiled to WebAssembly. No runtime dependencies.
-import { readFileSync } from "node:fs";
+// The module is embedded (wasm-data.js), so this package never touches the filesystem.
 import { getRandomValues } from "node:crypto";
+import wasmBase64 from "./wasm-data.js";
 
 const ABI_MAJOR = "1";
 
@@ -19,7 +20,7 @@ let cached;
 
 function module() {
   if (cached) return cached;
-  const bytes = readFileSync(new URL("./onchain_qa.wasm", import.meta.url));
+  const bytes = Buffer.from(wasmBase64, "base64");
   const x = new WebAssembly.Instance(new WebAssembly.Module(bytes), {}).exports;
 
   const write = (data) => {
@@ -91,10 +92,19 @@ export function kytCases() {
 }
 
 /**
- * Runs the CLI. `readFile(path)` returns a file's text when a command needs one.
- * Resolves to `{ stdout, stderr, exit }`.
+ * Runs the CLI. `readFile(path)` returns a file's text when a command needs one; the default
+ * refuses, because this package does not read files itself (the bin script supplies stdin as "-").
+ * Returns `{ stdout, stderr, exit }`.
  */
-export function runCli(args, { readFile = (p) => readFileSync(p, "utf8"), random = entropy() } = {}) {
+export function runCli(
+  args,
+  {
+    readFile = (p) => {
+      throw new Error(`no file access here; pipe the file in and pass "-" instead of ${p}`);
+    },
+    random = entropy(),
+  } = {},
+) {
   const files = {};
   for (;;) {
     const res = call("cli.run", { args, files, entropy: random });

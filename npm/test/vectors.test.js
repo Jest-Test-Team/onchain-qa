@@ -48,17 +48,28 @@ test("errors carry a code", () => {
   assert.equal(kytCases().length, 13);
 });
 
-test("bin: exit codes and file reading", () => {
+test("bin: exit codes and stdin input", () => {
   const bin = new URL("../bin/onchain-qa.js", import.meta.url).pathname;
-  const run = (args) => {
+  const run = (args, input) => {
     try {
-      return { out: execFileSync(process.execPath, [bin, ...args], { encoding: "utf8", cwd: testdata.pathname }), code: 0 };
+      return { out: execFileSync(process.execPath, [bin, ...args], { encoding: "utf8", input }), code: 0 };
     } catch (e) {
       return { out: e.stdout, code: e.status };
     }
   };
-  assert.equal(run(["ledger", "check", "ledger_sample.csv"]).code, 0);
-  assert.equal(run(["ledger", "check", "ledger_broken.csv"]).code, 1);
-  assert.equal(run(["ledger", "check", "missing.csv"]).code, 2);
+  assert.equal(run(["ledger", "check", "-"], read("ledger_sample.csv")).code, 0);
+  assert.equal(run(["ledger", "check", "-"], read("ledger_broken.csv")).code, 1);
+  assert.equal(run(["ledger", "check", "missing.csv"]).code, 2); // no file access: must use "-"
   assert.equal(run(["--version"]).out, `onchain-qa ${pkg.version}\n`);
+});
+
+test("the package itself never imports node:fs", () => {
+  for (const f of ["index.js", "bin/onchain-qa.js", "wasm-data.js"]) {
+    assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /node:fs|require\(["']fs/, f);
+  }
+});
+
+test("embedded wasm is the committed onchain_qa.wasm", async () => {
+  const { default: b64 } = await import("../wasm-data.js");
+  assert.ok(Buffer.from(b64, "base64").equals(readFileSync(new URL("../onchain_qa.wasm", import.meta.url))));
 });

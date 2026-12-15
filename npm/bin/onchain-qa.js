@@ -1,9 +1,24 @@
 #!/usr/bin/env node
 import { runCli } from "../index.js";
 
+const args = process.argv.slice(2);
+
+// This package has no filesystem access. A command that needs a file takes it on stdin:
+//   onchain-qa ledger check - < export.csv
+let stdin;
+if (args.includes("-")) {
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  stdin = Buffer.concat(chunks).toString("utf8");
+}
+const readFile = (path) => {
+  if (path === "-" && stdin !== undefined) return stdin;
+  throw new Error(`this package cannot open files; use: ${process.argv[1].split("/").pop()} ... - < ${path}`);
+};
+
 let res;
 try {
-  res = runCli(process.argv.slice(2));
+  res = runCli(args, { readFile });
 } catch (e) {
   process.stderr.write(`error: ${e.message}\n`);
   process.exit(2);

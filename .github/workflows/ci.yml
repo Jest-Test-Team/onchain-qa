@@ -47,7 +47,7 @@ jobs:
           if-no-files-found: error
       - name: committed modules match the source
         run: |
-          git diff --exit-code --stat -- npm/onchain_qa.wasm go/onchain_qa.wasm \
+          git diff --exit-code --stat -- npm/onchain_qa.wasm npm/wasm-data.js go/onchain_qa.wasm \
             || { echo "::error::The committed WASM is not this build. Run scripts/fetch-ci-wasm.sh and commit the result."; exit 1; }
 
   npm:

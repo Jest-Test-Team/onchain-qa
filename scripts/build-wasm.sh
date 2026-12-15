@@ -13,4 +13,5 @@ src="$CARGO_TARGET_DIR/wasm32-unknown-unknown/wasm/onchain_qa_wasm.wasm"
 for dest in npm/onchain_qa.wasm go/onchain_qa.wasm; do
   cp "$src" "$dest"
 done
+node scripts/embed-wasm.mjs
 echo "onchain_qa.wasm $(wc -c <"$src" | tr -d ' ') bytes, sha256 $(shasum -a 256 "$src" | cut -c1-16)"
