@@ -1,5 +1,6 @@
-// Package onchainqa is a QA toolkit for blockchain tracing and KYT tools: TRON address validation
-// and edge-case inputs, ledger running-balance checks, and a KYT test oracle.
+// Package onchainqa is a QA toolkit for blockchain tracing and KYT tools: address validation and
+// chain detection for TRON, EVM chains, Bitcoin and Solana, edge-case TRON inputs, ledger
+// running-balance checks, and a KYT test oracle.
 //
 // The logic is the Rust core compiled to WebAssembly and run with wazero (pure Go, no cgo), so
 // results are identical to the Rust crate and the npm package.
@@ -33,12 +34,42 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Code + ": " + e.Message }
 
+// Chains accepted by ValidateAddressOn.
+const (
+	ChainTron = "tron"
+	ChainEVM  = "evm"
+	ChainBTC  = "btc"
+	ChainSol  = "sol"
+)
+
 // Validation is the result of validating one address.
 type Validation struct {
 	Input   string `json:"input"`
 	Valid   bool   `json:"valid"`
 	Reason  string `json:"reason,omitempty"`
 	Message string `json:"message,omitempty"`
+	// Note is something to know about a valid address, such as "it has no checksum".
+	Note string `json:"note,omitempty"`
+}
+
+// ChainMatch is a chain on which an address is valid.
+type ChainMatch struct {
+	Chain string `json:"chain"`
+	Note  string `json:"note,omitempty"`
+}
+
+// Likely is, for an address valid on no chain, the chain it looks like and why it fails there.
+type Likely struct {
+	Chain   string `json:"chain"`
+	Reason  string `json:"reason"`
+	Message string `json:"message"`
+}
+
+// Detection says which chains an address is valid on.
+type Detection struct {
+	Input   string       `json:"input"`
+	Matches []ChainMatch `json:"matches"`
+	Likely  *Likely      `json:"likely,omitempty"`
 }
 
 // GenCase is one generated edge-case input and the behaviour a correct tool should show.
@@ -210,9 +241,23 @@ func Entropy() (string, error) {
 
 // ValidateAddress validates a TRON address and says why it is invalid.
 func (q *QA) ValidateAddress(ctx context.Context, address string) (Validation, error) {
+	return q.ValidateAddressOn(ctx, ChainTron, address)
+}
+
+// ValidateAddressOn validates an address on a chain (ChainTron, ChainEVM, ChainBTC or ChainSol)
+// and says why it is invalid.
+func (q *QA) ValidateAddressOn(ctx context.Context, chain, address string) (Validation, error) {
 	var v Validation
-	err := q.Call(ctx, "address.validate", map[string]string{"address": address}, &v)
+	err := q.Call(ctx, "address.validate", map[string]string{"address": address, "chain": chain}, &v)
 	return v, err
+}
+
+// DetectChain says which chains an address is valid on, or which chain it looks like and why it
+// fails there.
+func (q *QA) DetectChain(ctx context.Context, address string) (Detection, error) {
+	var d Detection
+	err := q.Call(ctx, "address.detect", map[string]string{"address": address}, &d)
+	return d, err
 }
 
 // GenerateInputs returns edge-case inputs for a seed. Use GenerateRandomInputs for fresh ones.

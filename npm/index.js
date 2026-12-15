@@ -71,9 +71,17 @@ export function call(op, input = null) {
   return module().call(op, input);
 }
 
-/** Validates a TRON address and says why it is invalid. */
-export function validateAddress(address) {
-  return call("address.validate", { address });
+/**
+ * Validates an address and says why it is invalid.
+ * `chain` is "tron" (the default), "evm", "btc" or "sol".
+ */
+export function validateAddress(address, { chain } = {}) {
+  return call("address.validate", chain === undefined ? { address } : { address, chain });
+}
+
+/** Says which chains an address is valid on, or which chain it looks like and why it fails there. */
+export function detectChain(address) {
+  return call("address.detect", { address });
 }
 
 /** Edge-case address inputs, with the behaviour a correct tool should show for each. */

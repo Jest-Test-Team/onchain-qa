@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
-import { call, checkLedgerCsv, generateInputs, kytCases, runCli, validateAddress, version } from "../index.js";
+import { call, checkLedgerCsv, detectChain, generateInputs, kytCases, runCli, validateAddress, version } from "../index.js";
 
 const testdata = new URL("../../testdata/", import.meta.url);
 const vectors = JSON.parse(readFileSync(new URL("vectors.json", testdata), "utf8"));
@@ -17,7 +17,16 @@ test("module version matches package.json", () => {
 });
 
 test("address.validate vectors", () => {
-  for (const v of vectors.validate) assert.deepEqual(validateAddress(v.input), v.expected, v.input);
+  for (const v of vectors.validate) assert.deepEqual(validateAddress(v.input, { chain: v.chain }), v.expected, `${v.chain} ${v.input}`);
+});
+
+test("address.detect vectors", () => {
+  for (const v of vectors.detect) assert.deepEqual(detectChain(v.input), v.expected, v.input);
+});
+
+test("validateAddress defaults to TRON", () => {
+  assert.equal(validateAddress("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t").valid, true);
+  assert.throws(() => validateAddress("x", { chain: "doge" }), { code: "invalid_input" });
 });
 
 test("address.generate vectors", () => {

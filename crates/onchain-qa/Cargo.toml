@@ -1,6 +1,6 @@
 [package]
 name = "onchain-qa"
-description = "CLI for QA of blockchain tracing and KYT tools: TRON address edge cases, ledger balance checks, a KYT test oracle."
+description = "CLI for QA of blockchain tracing and KYT tools: address validation and chain detection (TRON, EVM, Bitcoin, Solana), TRON edge cases, ledger balance checks, a KYT test oracle."
 keywords = ["blockchain", "kyt", "aml", "tron", "cli"]
 categories = ["command-line-utilities", "development-tools::testing"]
 readme = "README.md"

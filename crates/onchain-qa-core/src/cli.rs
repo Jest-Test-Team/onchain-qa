@@ -9,7 +9,9 @@ use std::fmt::Write as _;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{VERSION, cases, generate, ledger, tron};
+use crate::address::{self, Detection};
+use crate::chain::Chain;
+use crate::{VERSION, cases, generate, ledger};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Request {
@@ -36,11 +38,14 @@ pub const USAGE: &str = "\
 onchain-qa: QA toolkit for blockchain tracing and KYT tools
 
 Usage:
-  onchain-qa address validate <ADDRESS>... [--json]
+  onchain-qa address validate <ADDRESS>... [--chain <CHAIN>] [--json]
+  onchain-qa address detect <ADDRESS>... [--json]
   onchain-qa address gen [--seed <N>] [--format table|csv|json]
   onchain-qa ledger check <FILE.csv> [--json]
   onchain-qa cases [--format table|csv|json]
   onchain-qa --version | --help
+
+Chains: tron (default), evm, btc, sol
 
 Exit codes:
   0  success (all addresses valid; ledger consistent)
@@ -162,8 +167,9 @@ pub fn run(req: &Request) -> Response {
         Some("--version" | "-V") => out(format!("onchain-qa {VERSION}\n"), 0),
         Some("address") => match args.get(1).map(String::as_str) {
             Some("validate") => address_validate(&args[2..]),
+            Some("detect") => address_detect(&args[2..]),
             Some("gen") => address_gen(&args[2..], req.entropy.as_deref()),
-            _ => usage_error("expected `address validate` or `address gen`"),
+            _ => usage_error("expected `address validate`, `address detect` or `address gen`"),
         },
         Some("ledger") => match args.get(1).map(String::as_str) {
             Some("check") => ledger_check(&args[2..], &req.files),
@@ -175,14 +181,27 @@ pub fn run(req: &Request) -> Response {
 }
 
 fn address_validate(args: &[String]) -> Response {
-    let p = match parse(args, &[]).and_then(|p| check_flags(&p, &["json"]).map(|_| p)) {
+    let p = match parse(args, &["chain"])
+        .and_then(|p| check_flags(&p, &["json", "chain"]).map(|_| p))
+    {
         Ok(p) => p,
         Err(e) => return usage_error(&e),
+    };
+    let chain = match p.flags.get("chain").cloned().flatten() {
+        None => Chain::Tron,
+        Some(name) => match Chain::parse(&name) {
+            Ok(c) => c,
+            Err(e) => return usage_error(&e),
+        },
     };
     if p.positional.is_empty() {
         return usage_error("give at least one address");
     }
-    let results: Vec<_> = p.positional.iter().map(|a| tron::validate(a)).collect();
+    let results: Vec<_> = p
+        .positional
+        .iter()
+        .map(|a| address::validate(chain, a))
+        .collect();
     let exit = if results.iter().all(|r| r.valid) {
         0
     } else {
@@ -193,17 +212,69 @@ fn address_validate(args: &[String]) -> Response {
     }
     let mut s = String::new();
     for r in &results {
-        match r.reason {
-            None => writeln!(s, "valid    {:?}", r.input),
-            Some(reason) => writeln!(
+        match (r.reason, r.note) {
+            (None, None) => writeln!(s, "valid    {:?}", r.input),
+            (None, Some(note)) => writeln!(s, "valid    {:?}  note: {note}", r.input),
+            (Some(reason), _) => writeln!(
                 s,
                 "INVALID  {:?}  {}: {}",
                 r.input,
                 json_name(reason),
-                reason.message()
+                address::message(chain, reason)
             ),
         }
         .unwrap();
+    }
+    out(s, exit)
+}
+
+fn address_detect(args: &[String]) -> Response {
+    let p = match parse(args, &[]).and_then(|p| check_flags(&p, &["json"]).map(|_| p)) {
+        Ok(p) => p,
+        Err(e) => return usage_error(&e),
+    };
+    if p.positional.is_empty() {
+        return usage_error("give at least one address");
+    }
+    let results: Vec<Detection> = p.positional.iter().map(|a| address::detect(a)).collect();
+    let exit = if results.iter().all(|d| !d.matches.is_empty()) {
+        0
+    } else {
+        1
+    };
+    if p.flags.contains_key("json") {
+        return out(json(&results), exit);
+    }
+    let mut s = String::new();
+    for d in &results {
+        let chains: Vec<&str> = d.matches.iter().map(|m| m.chain.name()).collect();
+        let label = if chains.is_empty() {
+            "unknown".to_string()
+        } else {
+            chains.join(",")
+        };
+        writeln!(s, "{label:<8} {:?}", d.input).unwrap();
+        for m in &d.matches {
+            if let Some(note) = &m.note {
+                writeln!(s, "         note: {note}").unwrap();
+            }
+        }
+        if let Some(l) = &d.likely {
+            writeln!(
+                s,
+                "         looks like {}: {}: {}",
+                l.chain.name(),
+                json_name(l.reason),
+                l.message
+            )
+            .unwrap();
+        } else if chains.is_empty() {
+            writeln!(
+                s,
+                "         not an address of any supported chain (tron, evm, btc, sol)"
+            )
+            .unwrap();
+        }
     }
     out(s, exit)
 }
@@ -418,6 +489,39 @@ mod tests {
         let r = run_args(&["address", "validate", "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u"]);
         assert_eq!(r.exit, 1);
         assert!(r.stdout.contains("bad_checksum"));
+    }
+
+    #[test]
+    fn validate_other_chains() {
+        let r = run_args(&[
+            "address",
+            "validate",
+            "--chain",
+            "evm",
+            "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+        ]);
+        assert_eq!(r.exit, 0, "{}", r.stderr);
+        let r = run_args(&[
+            "address",
+            "validate",
+            "--chain=sol",
+            "11111111111111111111111111111111",
+        ]);
+        assert!(r.stdout.contains("note: Solana addresses have no checksum"));
+        assert_eq!(
+            run_args(&["address", "validate", "--chain", "doge", "x"]).exit,
+            2
+        );
+    }
+
+    #[test]
+    fn detect_exit_codes() {
+        let r = run_args(&["address", "detect", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"]);
+        assert_eq!(r.exit, 0);
+        assert!(r.stdout.starts_with("btc "));
+        let r = run_args(&["address", "detect", "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u"]);
+        assert_eq!(r.exit, 1);
+        assert!(r.stdout.contains("looks like tron: bad_checksum"));
     }
 
     #[test]

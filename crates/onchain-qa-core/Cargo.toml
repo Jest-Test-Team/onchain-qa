@@ -1,6 +1,6 @@
 [package]
 name = "onchain-qa-core"
-description = "Test inputs and checks for QA of blockchain tracing and KYT tools: TRON address validation, edge-case generation, ledger balance reconstruction."
+description = "Test inputs and checks for QA of blockchain tracing and KYT tools: address validation and chain detection (TRON, EVM, Bitcoin, Solana), edge-case generation, ledger balance reconstruction."
 keywords = ["blockchain", "kyt", "aml", "tron", "testing"]
 categories = ["development-tools::testing", "cryptography::cryptocurrencies"]
 readme = "README.md"
@@ -15,4 +15,5 @@ authors.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+sha3.workspace = true
 rust_decimal.workspace = true
