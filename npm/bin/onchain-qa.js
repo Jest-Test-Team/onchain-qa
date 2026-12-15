@@ -11,14 +11,14 @@ if (args.includes("-")) {
   for await (const chunk of process.stdin) chunks.push(chunk);
   stdin = Buffer.concat(chunks).toString("utf8");
 }
-const readFile = (path) => {
-  if (path === "-" && stdin !== undefined) return stdin;
-  throw new Error(`this package cannot open files; use: ${process.argv[1].split("/").pop()} ... - < ${path}`);
+const provideStdin = (requestedInput) => {
+  if (requestedInput === "-" && stdin !== undefined) return stdin;
+  throw new Error(`this package cannot open files; use: ${process.argv[1].split("/").pop()} ... - < input.csv`);
 };
 
 let res;
 try {
-  res = runCli(args, { readFile });
+  res = runCli(args, { readFile: provideStdin });
 } catch (e) {
   process.stderr.write(`error: ${e.message}\n`);
   process.exit(2);
