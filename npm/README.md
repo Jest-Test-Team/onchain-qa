@@ -331,7 +331,7 @@ CSV 需要五個欄位，英文或繁體中文的欄位名稱都可以：
 |---|---|
 | `index.js`、`index.d.ts` | JavaScript 包裝層和型別定義 |
 | `bin/onchain-qa.js` | 命令列工具的進入點 |
-| `onchain_qa.wasm` | 從 [`crates/`](https://github.com/Jest-Test-Team/onchain-qa/tree/main/crates) 原始碼編譯出來的 Rust 核心 |
+| `wasm-data.js` | 以 base64 內嵌，從 [`crates/`](https://github.com/Jest-Test-Team/onchain-qa/tree/main/crates) 原始碼編譯出來的 Rust 核心 |
 
 WebAssembly 模組不會從系統匯入任何東西，所以**碰不到檔案系統、網路或時鐘**。
 此套件不會匯入 `node:fs`：WebAssembly 模組已內嵌，`ledger check` 的 CSV 改由 stdin 讀入（`onchain-qa ledger check - < export.csv`）。
