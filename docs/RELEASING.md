@@ -24,8 +24,9 @@ A run without `publish` is a dry run: version check, tests, WASM rebuild check, 
 
 ## Every release
 
-1. On a branch: `scripts/set-version.sh X.Y.Z` (updates Cargo, npm, rebuilds the WASM module, checks).
-   Commit, open a PR, wait for CI, merge.
+1. On a branch: `scripts/set-version.sh X.Y.Z` (updates Cargo and npm, rebuilds the WASM module).
+   Commit and push. The version is embedded in the module, so `wasm-drift` fails on the first push:
+   run `scripts/fetch-ci-wasm.sh`, commit, push again. Open a PR, wait for CI, merge.
 2. Run the workflow for each channel with `publish` off first, then on.
 3. Check the result:
    - npm: `npm view onchain-qa@X.Y.Z` and the provenance badge on npmjs.com

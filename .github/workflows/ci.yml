@@ -37,10 +37,18 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - run: scripts/build-wasm.sh
+      # Builds differ slightly between macOS and Linux hosts, so this Linux build is the reference.
+      # scripts/fetch-ci-wasm.sh downloads it for committing.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: onchain_qa-wasm
+          path: npm/onchain_qa.wasm
+          if-no-files-found: error
       - name: committed modules match the source
         run: |
           git diff --exit-code --stat -- npm/onchain_qa.wasm go/onchain_qa.wasm \
-            || { echo "::error::Run scripts/build-wasm.sh and commit the result."; exit 1; }
+            || { echo "::error::The committed WASM is not this build. Run scripts/fetch-ci-wasm.sh and commit the result."; exit 1; }
 
   npm:
     runs-on: ubuntu-24.04

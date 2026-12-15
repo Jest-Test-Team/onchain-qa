@@ -83,13 +83,15 @@ let report = onchain_qa_core::ledger::check_csv(&csv)?;
   print the same bytes.
 - **Held to it in CI.** [`testdata/vectors.json`](testdata/vectors.json) holds golden results that the
   Rust, npm and Go test suites all check; `scripts/cli-parity.sh` diffs the three CLIs' stdout, stderr
-  and exit codes; and CI rebuilds the WASM module and fails if the committed bytes differ.
+  and exit codes; and CI rebuilds the WASM module on Linux and fails if the committed bytes differ. macOS builds differ
+  by a few hundred bytes, so the committed module is always CI's build (`scripts/fetch-ci-wasm.sh`).
 
 ## Development
 
 ```bash
 cargo test --workspace                     # Rust (Rust 1.100, see rust-toolchain.toml)
-scripts/build-wasm.sh                      # rebuild npm/ and go/onchain_qa.wasm
+scripts/build-wasm.sh                      # rebuild npm/ and go/onchain_qa.wasm (for local testing)
+scripts/fetch-ci-wasm.sh                   # after pushing: fetch CI's Linux build, the one to commit
 (cd npm && npm test)                       # Node
 (cd go && go test -race ./...)             # Go
 scripts/cli-parity.sh                      # all three CLIs agree
