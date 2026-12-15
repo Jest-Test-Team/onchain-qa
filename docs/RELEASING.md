@@ -29,7 +29,8 @@ A run without `publish` is a dry run: version check, tests, WASM rebuild check, 
    run `scripts/fetch-ci-wasm.sh`, commit, push again. Open a PR, wait for CI, merge.
 2. Run the workflow for each channel with `publish` off first, then on, and approve the `release`
    environment when asked.
-3. **npm only:** the trusted publisher has the *stage publish* permission, so a release first lands in
+3. **npm only:** the trusted publisher has the *stage publish* permission, so the workflow runs
+   `npm stage publish` (a plain `npm publish` is refused with 403) and a release first lands in
    npm's staging area. Approve it on npmjs.com (package → staged versions) with two-factor
    authentication; until then `npm view` does not show the version.
 4. Check the result:
