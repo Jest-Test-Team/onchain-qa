@@ -60,7 +60,7 @@ jobs:
         run: |
           scripts/check-version.sh "$VERSION"
           scripts/build-wasm.sh
-          git diff --exit-code -- npm/onchain_qa.wasm go/onchain_qa.wasm
+          git diff --exit-code -- npm/onchain_qa.wasm npm/wasm-data.js go/onchain_qa.wasm
       - name: Test and package (npm)
         if: inputs.channel == 'npm'
         working-directory: npm

@@ -58,7 +58,7 @@ npm install -g onchain-qa
 
 onchain-qa address gen --seed 7
 onchain-qa address validate TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u
-onchain-qa ledger check export.csv
+onchain-qa ledger check - < export.csv
 onchain-qa cases
 ```
 
@@ -119,7 +119,7 @@ Checking that column row by row often shows errors that are not real:
 a wrong amount, or a filter that hid some tokens.
 
 ```console
-$ onchain-qa ledger check export.csv
+$ onchain-qa ledger check - < export.csv
 rows: 5   transactions: 4
 transactions with several rows (shared hash): 1
 timestamps shared by several transactions:    0
@@ -181,7 +181,7 @@ kytCases().length; // 13
 | `generateInputs({ seed? })` | `GenCase[]`: 8 test inputs with expected behaviour |
 | `checkLedgerCsv(csv)` | `LedgerReport`: `consistent`, `placed`, `reached`, `naive_mismatches`, … |
 | `kytCases()` | `KytCase[]`: `id`, `area`, `input`, `how_to_obtain`, `expected`, `why` |
-| `runCli(args, { readFile?, random? })` | `{ stdout, stderr, exit }`: the CLI without a process |
+| `runCli(args, { inputProvider?, random? })` | `{ stdout, stderr, exit }`: the CLI without a process (`readFile` remains a compatibility alias) |
 | `version()` | Version of the bundled core |
 | `OnchainQaError` | Thrown on bad input; carries a `code` such as `no_rows` |
 
@@ -197,12 +197,12 @@ byte-identical results.
 |---|---|
 | `index.js`, `index.d.ts` | The JavaScript wrapper and its types |
 | `bin/onchain-qa.js` | The command-line entry point |
-| `onchain_qa.wasm` | The Rust core, built from [`crates/`](https://github.com/Jest-Test-Team/onchain-qa/tree/main/crates) |
+| `wasm-data.js` | The Rust core, built from [`crates/`](https://github.com/Jest-Test-Team/onchain-qa/tree/main/crates), embedded as base64 |
 
 The WebAssembly module imports nothing from the host, so it has no file system, network or clock access.
-The wrapper reads files for two things only: loading `onchain_qa.wasm`, and the CSV file you give
-`ledger check`. CI rebuilds the `.wasm` from source on every push and fails if the committed bytes differ.
-Releases are published from GitHub Actions with
+The package never imports `node:fs`: the module is embedded, and `ledger check` takes its CSV on stdin
+(`onchain-qa ledger check - < export.csv`). CI rebuilds the `.wasm` from source on every push and fails if
+the committed bytes (or the embedded copy) differ. Releases are published from GitHub Actions with
 [provenance](https://docs.npmjs.com/generating-provenance-statements).
 
 ## Links
@@ -267,7 +267,7 @@ npm install -g onchain-qa
 
 onchain-qa address gen --seed 7                                 # 產生測試地址
 onchain-qa address validate TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u  # 檢查地址
-onchain-qa ledger check export.csv                              # 檢查匯出的交易紀錄
+onchain-qa ledger check - < export.csv                          # 檢查匯出的交易紀錄（從 stdin 讀入）
 onchain-qa cases                                                # 列出測試案例
 ```
 
@@ -331,10 +331,10 @@ CSV 需要五個欄位，英文或繁體中文的欄位名稱都可以：
 |---|---|
 | `index.js`、`index.d.ts` | JavaScript 包裝層和型別定義 |
 | `bin/onchain-qa.js` | 命令列工具的進入點 |
-| `onchain_qa.wasm` | 從 [`crates/`](https://github.com/Jest-Test-Team/onchain-qa/tree/main/crates) 原始碼編譯出來的 Rust 核心 |
+| `wasm-data.js` | 以 base64 內嵌，從 [`crates/`](https://github.com/Jest-Test-Team/onchain-qa/tree/main/crates) 原始碼編譯出來的 Rust 核心 |
 
 WebAssembly 模組不會從系統匯入任何東西，所以**碰不到檔案系統、網路或時鐘**。
-包裝層只在兩個地方讀檔：載入 `onchain_qa.wasm`，以及讀取你交給 `ledger check` 的 CSV。
+此套件不會匯入 `node:fs`：WebAssembly 模組已內嵌，`ledger check` 的 CSV 改由 stdin 讀入（`onchain-qa ledger check - < export.csv`）。
 CI 每次 push 都會從原始碼重新編譯 `.wasm`，和 commit 進去的檔案不一致就會失敗。
 每個版本都由 GitHub Actions 發布，並附上 [provenance（來源證明）](https://docs.npmjs.com/generating-provenance-statements)。
 

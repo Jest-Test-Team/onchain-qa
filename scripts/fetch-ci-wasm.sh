@@ -15,4 +15,5 @@ gh run download "$run" --name onchain_qa-wasm --dir "$tmp"
 for dest in npm/onchain_qa.wasm go/onchain_qa.wasm; do
   cp "$tmp/onchain_qa.wasm" "$dest"
 done
+node scripts/embed-wasm.mjs
 echo "onchain_qa.wasm from ci run $run: $(wc -c <npm/onchain_qa.wasm | tr -d ' ') bytes, sha256 $(shasum -a 256 npm/onchain_qa.wasm | cut -c1-16)"

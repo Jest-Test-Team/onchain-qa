@@ -43,7 +43,13 @@ cd testdata
 for cmd in "${commands[@]}"; do
   read -r -a args <<<"$cmd"
   capture "$tmp/rust" "$rust" "${args[@]}"
-  capture "$tmp/node" node "$node_cli" "${args[@]}"
+  if [[ "${args[*]}" == "ledger check "* ]]; then
+    # The npm CLI opens no files: same command, file on stdin.
+    nargs=("${args[@]}"); nargs[2]=-
+    capture "$tmp/node" node "$node_cli" "${nargs[@]}" <"${args[2]}"
+  else
+    capture "$tmp/node" node "$node_cli" "${args[@]}"
+  fi
   capture "$tmp/go" "$go_cli" "${args[@]}"
   same=1
   for impl in node go; do
