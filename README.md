@@ -42,13 +42,18 @@ $ onchain-qa cases            # the KYT test oracle: 13 cases with expected beha
 
 ## Install
 
-Available after the first release (see [docs/RELEASING.md](docs/RELEASING.md)):
+[![npm](https://img.shields.io/npm/v/onchain-qa)](https://www.npmjs.com/package/onchain-qa)
+[![crates.io](https://img.shields.io/crates/v/onchain-qa)](https://crates.io/crates/onchain-qa)
+[![Go Reference](https://pkg.go.dev/badge/github.com/Jest-Test-Team/onchain-qa/go.svg)](https://pkg.go.dev/github.com/Jest-Test-Team/onchain-qa/go)
 
 ```bash
 npm install -g onchain-qa                                        # Node 20+
 cargo install onchain-qa                                         # Rust
 go install github.com/Jest-Test-Team/onchain-qa/go/cmd/onchain-qa@latest   # Go
 ```
+
+npm releases carry [provenance](https://docs.npmjs.com/generating-provenance-statements): `npm audit signatures`
+checks that a release was built by this repository's release workflow.
 
 As a library:
 
