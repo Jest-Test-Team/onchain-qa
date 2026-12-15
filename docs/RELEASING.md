@@ -43,9 +43,9 @@ A channel whose version is already released is skipped, so re-running a run is s
 
 - **npm:** package settings → *Trusted publishing* → GitHub Actions, repository
   `Jest-Test-Team/onchain-qa`, workflow `release.yml`, environment `release`. Then delete `NPM_TOKEN`.
-  npm marks the configuration *Pending validation* until one release is published through it, and
-  drops it if that does not happen in time (48 hours), so release soon after configuring it. Delete
-  the token first, so the release cannot fall back to it.
+  npm marks the configuration *Pending validation* and shows a deadline (about 48 hours) by which
+  one release must be published through it, so release soon after configuring it. Delete the token
+  first, so the release cannot fall back to it.
 - **crates.io:** for each of `onchain-qa-core` and `onchain-qa`: Settings → *Trusted Publishing* →
   add repository `Jest-Test-Team/onchain-qa`, workflow `release.yml`, environment `release`. Then
   delete `CARGO_REGISTRY_TOKEN`; the workflow switches to OIDC on its own.
